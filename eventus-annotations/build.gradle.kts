@@ -3,8 +3,9 @@ import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
-// One annotation and nothing else, so it has no dependencies: not on Eventus, and not on Koin either. The
-// code that eventus-ksp generates for it uses Koin, which the app already has.
+// The annotations that eventus-ksp reads, one per dependency injection library, and nothing else. It has no
+// dependencies: not on Eventus, and not on Koin or Metro either. The code that eventus-ksp generates for an
+// annotation uses that library, which the app already has.
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kotlin.multiplatform.library)
@@ -15,12 +16,12 @@ plugins {
 kotlin {
     explicitApi()
 
-    // The public API is recorded in `eventus-koin/api/` and compared by `checkKotlinAbi`, as in `:eventus`.
+    // The public API is recorded in `eventus-annotations/api/` and compared by `checkKotlinAbi`, as in `:eventus`.
     @OptIn(ExperimentalAbiValidation::class)
     abiValidation()
 
     android {
-        namespace = "io.github.mradzinski.eventus.koin"
+        namespace = "io.github.mradzinski.eventus.annotations"
         compileSdk = libs.versions.androidCompileSdk.get().toInt()
         minSdk = libs.versions.androidMinSdk.get().toInt()
 

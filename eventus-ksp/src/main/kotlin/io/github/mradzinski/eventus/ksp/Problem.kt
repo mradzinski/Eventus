@@ -1,5 +1,6 @@
 package io.github.mradzinski.eventus.ksp
 
+import com.google.devtools.ksp.symbol.ClassKind
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSNode
 import com.google.devtools.ksp.symbol.Modifier
@@ -31,22 +32,22 @@ internal fun Scan.routingProblems(): List<Problem> {
 
     val handled = handlersByEvent.keys
 
-    return unroutable + duplicates + missing + routers.mapNotNull { it.widerTypeProblem(handlers, handled) }
+    val uncheckable = eventRoots
+        .flatMap { it.uncheckableProblems(root = it) }
+        .sortedBy { it.message }
+
+    val wider = routers.mapNotNull { it.widerTypeProblem(handlers, handled) }
+
+    return unroutable + duplicates + missing + uncheckable + wider
 }
 
-/** What stops the generated Koin module from registering a handler in a way its view model can ask for. */
+/** The classes the generated Koin module would have to create and cannot name. */
 internal fun Scan.koinProblems(): List<Problem> {
     val registered = handlers.map { it.declaration } + errorHandlers
 
-    val private = registered
+    return registered
         .filter { Modifier.PRIVATE in it.modifiers }
         .map { it.privateProblem(generated = "the generated Koin module") }
-
-    val unbound = handlers
-        .filter { it.screenInterfaces.isEmpty() }
-        .map { it.unboundProblem() }
-
-    return private + unbound
 }
 
 /** The router matches an event by its exact class, so only a handler of one concrete class is ever called. */
@@ -65,11 +66,46 @@ internal fun KSClassDeclaration.leaves(): List<KSClassDeclaration> = getSealedSu
     .flatMap { subclass ->
         when {
             subclass.isSealed -> subclass.leaves()
-            subclass.isAbstract -> emptyList()
+            subclass.canBeExtended -> emptyList()
             else -> listOf(subclass)
         }
     }
     .toList()
+
+/**
+ * For a type that is not sealed: whether it is open to subclasses the processor cannot list, as an
+ * interface, an abstract class and an open class are.
+ */
+private val KSClassDeclaration.canBeExtended: Boolean
+    get() = isAbstract || Modifier.OPEN in modifiers
+
+/**
+ * The types inside a sealed event type that are neither sealed nor final. The events below such a type
+ * cannot be listed, so none of them would be checked for a handler.
+ */
+private fun KSClassDeclaration.uncheckableProblems(root: KSClassDeclaration): List<Problem> = getSealedSubclasses()
+    .flatMap { subclass ->
+        when {
+            subclass.isSealed -> subclass.uncheckableProblems(root)
+            subclass.canBeExtended -> listOf(subclass.uncheckableProblem(root))
+            else -> emptyList()
+        }
+    }
+    .toList()
+
+private fun KSClassDeclaration.uncheckableProblem(root: KSClassDeclaration): Problem {
+    val inside = "$displayName is inside the sealed event type ${root.displayName}"
+
+    // An interface cannot be final, so sealed is the one thing it can become.
+    val message = if (classKind == ClassKind.INTERFACE) {
+        "$inside but is not sealed, so the events below it cannot be checked. Make it sealed."
+    } else {
+        "$inside but is neither sealed nor final, so the events below it cannot be checked. Make it sealed, " +
+            "or final if it is an event itself."
+    }
+
+    return Problem(message = message, symbol = this)
+}
 
 private fun Handler.unroutableProblem(): Problem? {
     if (isRoutable()) return null
@@ -96,11 +132,4 @@ private fun Handler.duplicateProblem(event: String, first: Handler): Problem = P
 private fun KSClassDeclaration.missingHandlerProblem(): Problem = Problem(
     message = "No handler for $displayName. Add a class that implements EventHandler for it.",
     symbol = this,
-)
-
-private fun Handler.unboundProblem(): Problem = Problem(
-    message = "${declaration.displayName} implements EventHandler directly, so a view model cannot ask Koin " +
-        "for the handlers of its screen. Give the screen a handler interface that extends EventHandler, and " +
-        "implement that.",
-    symbol = declaration,
 )

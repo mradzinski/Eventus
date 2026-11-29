@@ -17,7 +17,7 @@ If the screen loaded a value once and keeps its own copy, the event handler chan
 ```kotlin
 class OnFavoriteChangeHandler(
     private val profiles: ProfileRepository,
-) : EventHandler<OnFavoriteChange, ProfileUiState, ProfileEffect> {
+) : ProfileHandler<OnFavoriteChange> {
 
     override val eventType = OnFavoriteChange::class
     override val strategy = DispatchStrategy.Sequential<OnFavoriteChange>()
@@ -43,6 +43,9 @@ class OnFavoriteChangeHandler(
 - **If the work throws, `updateOptimistically` puts the state back and the exception goes on**, so
   the screen's `ErrorHandler` still tells the user why. If the work is cancelled,
   `updateOptimistically` puts the state back as well.
+- **If a newer event replaces the run, the older change is put back before the newer run starts.**
+  A strategy that replaces a run, as `Latest` does, cancels it and lets it end first, so with `Latest`
+  the older change is undone and the newer one is what stays, wherever the work was running.
 - **`stateIfFailed` receives the state as it is then, not a copy from before.** Undo only your own
   change, as above, and everything else that changed meanwhile (text the user typed, say) stays.
 - **Choose the strategy for repeated taps.** `Sequential` applies them one after the other, each

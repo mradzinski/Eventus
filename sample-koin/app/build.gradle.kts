@@ -54,7 +54,7 @@ kotlin {
             implementation(projects.sampleKoin.feature.taskeditor.impl)
 
             implementation(projects.eventus)
-            implementation(projects.eventusKoin)
+            implementation(projects.eventusAnnotations)
 
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

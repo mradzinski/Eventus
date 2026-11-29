@@ -1,5 +1,6 @@
 package io.github.mradzinski.eventus.ksp
 
+import com.google.devtools.ksp.getConstructors
 import com.google.devtools.ksp.processing.Resolver
 import com.google.devtools.ksp.symbol.ClassKind
 import com.google.devtools.ksp.symbol.KSClassDeclaration
@@ -12,12 +13,24 @@ internal class Handler(
     val declaration: KSClassDeclaration,
     /** The event class it handles, or null when its event type is not one known class. */
     val event: KSClassDeclaration?,
-    /** The interfaces between it and `EventHandler`, nearest first: usually the handler interface of its screen. */
-    val screenInterfaces: List<KSClassDeclaration>,
     /** The state and effect types it is written for, each null when it is not known. */
-    val state: KSType? = null,
-    val effect: KSType? = null,
-)
+    val state: KSType?,
+    val effect: KSType?,
+    /** Every way from it to `EventHandler`: the types in between, nearest first. Empty for a direct one. */
+    val ways: List<List<KSClassDeclaration>>,
+) {
+
+    /** Every type between it and `EventHandler`, on any of its ways, nearest first. */
+    val through: List<KSClassDeclaration> = ways
+        .flatten()
+        .distinctBy { it.displayName }
+
+    /** Whether it implements `EventHandler` itself and nothing else that does. */
+    val isDirect: Boolean = through.isEmpty()
+
+    /** Whether [type] is on one of its ways to `EventHandler`. */
+    fun reaches(type: KSClassDeclaration): Boolean = through.any { it.displayName == type.displayName }
+}
 
 /** A class that implements `EventRouter`, as a view model does by delegation. */
 internal class Router(
@@ -27,6 +40,10 @@ internal class Router(
     /** The state and effect types of its handlers, each null when it is not known. */
     val state: KSType?,
     val effect: KSType?,
+    /** The handler interfaces whose handlers it takes, as in `handlers: Collection<ListHandler<*>>`. */
+    val takes: List<KSClassDeclaration> = emptyList(),
+    /** Whether it takes handlers as `EventHandler` itself, which does not say whose they are. */
+    val takesPlainHandlers: Boolean = false,
 )
 
 /** What the processor found in the sources of one Gradle module. */
@@ -34,7 +51,7 @@ internal class Scan(
     val handlers: List<Handler>,
     val errorHandlers: List<KSClassDeclaration>,
     val routers: List<Router>,
-    /** The sealed event types declared in this module that are not inside another sealed type. */
+    /** The sealed event types declared in this module that are not inside another sealed event type. */
     val eventRoots: List<KSClassDeclaration>,
 )
 
@@ -78,7 +95,8 @@ private fun KSClassDeclaration.isCreatable(): Boolean {
 }
 
 private fun KSClassDeclaration.toHandler(): Handler? {
-    val path = pathTo(EVENT_HANDLER) ?: return null
+    val paths = pathsTo(EVENT_HANDLER)
+    val path = paths.firstOrNull() ?: return null
 
     val event = path.supertype.arguments
         .firstOrNull()
@@ -87,14 +105,15 @@ private fun KSClassDeclaration.toHandler(): Handler? {
     return Handler(
         declaration = this,
         event = event?.declaration,
-        screenInterfaces = path.through,
         state = path.supertype.arguments.getOrNull(STATE_ARGUMENT),
         effect = path.supertype.arguments.getOrNull(EFFECT_ARGUMENT),
+        ways = paths.map { it.through },
     )
 }
 
 private fun KSClassDeclaration.toRouter(): Router? {
-    val arguments = pathTo(EVENT_ROUTER)?.supertype?.arguments ?: return null
+    val path = pathTo(EVENT_ROUTER) ?: return null
+    val arguments = path.supertype.arguments
 
     val event = arguments
         .firstOrNull()
@@ -105,14 +124,35 @@ private fun KSClassDeclaration.toRouter(): Router? {
         event = event?.declaration,
         state = arguments.getOrNull(STATE_ARGUMENT),
         effect = arguments.getOrNull(EFFECT_ARGUMENT),
+        takes = handlerInterfacesTaken(),
+        takesPlainHandlers = typesTaken().any { it.displayName == EVENT_HANDLER },
     )
 }
+
+/**
+ * The handler interfaces named as a type argument of a constructor parameter. That is how a view model
+ * says whose handlers it wants, and the type by which a container looks them up.
+ */
+private fun KSClassDeclaration.handlerInterfacesTaken(): List<KSClassDeclaration> = typesTaken()
+    .filter { it.classKind == ClassKind.INTERFACE && it.isSubtypeOf(EVENT_HANDLER) }
+    .filterNot { it.displayName == EVENT_HANDLER }
+    .distinctBy { it.displayName }
+
+/** The classes a constructor parameter names as a type argument: `ListHandler` in `Collection<ListHandler<*>>`. */
+private fun KSClassDeclaration.typesTaken(): List<KSClassDeclaration> = getConstructors()
+    .flatMap { it.parameters }
+    .flatMap { parameter -> parameter.type.resolve().toClassType()?.arguments.orEmpty() }
+    .mapNotNull { it?.toClassType()?.declaration }
+    .toList()
 
 private fun KSClassDeclaration.isEventRoot(): Boolean {
     if (!isSealed || !isSubtypeOf(UI_EVENT)) return false
 
+    // Only a sealed parent that is an event type itself makes this type a part of it. A sealed parent
+    // that is something else, such as a marker for analytics, does not.
     val parents = superTypes.mapNotNull { it.resolve().toClassType() }
-    val hasSealedParent = parents.any { it.declaration.isSealed }
 
-    return !hasSealedParent
+    val isInsideAnEventType = parents.any { it.declaration.isSealed && it.declaration.isSubtypeOf(UI_EVENT) }
+
+    return !isInsideAnEventType
 }

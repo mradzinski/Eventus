@@ -57,7 +57,7 @@ one-time effects come back as flows. It runs on **Android, iOS, Desktop and Web*
 ## Installing
 
 ```kotlin
-// build.gradle.kts of the module that holds your screens
+// build.gradle.kts of your feature module
 kotlin {
     sourceSets {
         commonMain.dependencies {
@@ -86,7 +86,7 @@ runtime if sent. It runs while your app is built and is never part of the app.
 Add the KSP plugin, 2.3.12 or newer, and the processor once for every target of the module:
 
 ```kotlin
-// build.gradle.kts of the module that holds your screens
+// build.gradle.kts of your feature module
 plugins {
     id("com.google.devtools.ksp") version "2.3.14"
 }
@@ -104,25 +104,25 @@ a module with a single platform, the one line is `ksp("io.github.mradzinski:even
 
 ### Optional: integration with Koin
 
-If you use Koin, `eventus-koin` lets the processor write the Koin module of your event handlers from
-one annotated property. It needs the build-time check above. See [Generating the Koin
+If you use Koin, `eventus-annotations` lets the processor write the Koin module of your event handlers
+from one annotated property. It needs the build-time check above. See [Generating the Koin
 module](https://mradzinski.github.io/Eventus/checking-and-wiring-event-handlers-at-build-time/#generating-the-koin-module).
 
 ```kotlin
 commonMain.dependencies {
-    implementation("io.github.mradzinski:eventus-koin:1.0.0-rc03")
+    implementation("io.github.mradzinski:eventus-annotations:1.0.0-rc03")
 }
 ```
 
 ### Optional: integration with Metro
 
-If you use Metro, `eventus-metro` lets the processor write the Metro bindings of your event handlers
-from one annotation on each screen. It needs the build-time check above. See [Generating the Metro
+If you use Metro, `eventus-annotations` lets the processor write the Metro bindings of your event
+handlers from one annotation on each screen. It needs the build-time check above. See [Generating the Metro
 bindings](https://mradzinski.github.io/Eventus/checking-and-wiring-event-handlers-at-build-time/#generating-the-metro-bindings).
 
 ```kotlin
 commonMain.dependencies {
-    implementation("io.github.mradzinski:eventus-metro:1.0.0-rc03")
+    implementation("io.github.mradzinski:eventus-annotations:1.0.0-rc03")
 }
 ```
 
@@ -166,7 +166,9 @@ sealed interface CounterEffect : UiEffect {
 }
 ```
 
-**2. Write one event handler for each event.** An event handler takes what it really depends on in
+**2. Write one event handler for each event.** Start with the screen's handler interface. It names
+the screen's event, state and effect types once, every event handler of the screen implements it,
+and the view model asks for its event handlers. An event handler takes what it really depends on in
 its constructor. The screen's state and effects come in with each call, as the `store`.
 
 ```kotlin
@@ -174,9 +176,11 @@ import io.github.mradzinski.eventus.DispatchStrategy
 import io.github.mradzinski.eventus.EventHandler
 import io.github.mradzinski.eventus.ScreenStore
 
+interface CounterHandler<E : CounterEvent> : EventHandler<E, CounterUiState, CounterEffect>
+
 typealias CounterStore = ScreenStore<CounterUiState, CounterEffect>
 
-class OnIncrementClickHandler : EventHandler<CounterEvent.OnIncrementClick, CounterUiState, CounterEffect> {
+class OnIncrementClickHandler : CounterHandler<CounterEvent.OnIncrementClick> {
 
     override val eventType = CounterEvent.OnIncrementClick::class
 
@@ -187,7 +191,7 @@ class OnIncrementClickHandler : EventHandler<CounterEvent.OnIncrementClick, Coun
 
 class OnSaveClickHandler(
     private val counters: CounterRepository,
-) : EventHandler<CounterEvent.OnSaveClick, CounterUiState, CounterEffect> {
+) : CounterHandler<CounterEvent.OnSaveClick> {
 
     override val eventType = CounterEvent.OnSaveClick::class
 
@@ -205,18 +209,17 @@ Every event needs exactly one handler. With [`eventus-ksp`](#recommended-adding-
 build tells you when one is missing: add an event to `CounterEvent` and forget its handler, and the
 module no longer compiles.
 
-**3. Give the router to the UI through your view model.** The view model has no logic. It delegates
-`state`, `effects` and `onEvent` to the router.
+**3. Give the router to the UI through your view model.** The view model has no logic. It takes
+the event handlers of `CounterHandler` and delegates `state`, `effects` and `onEvent` to the router.
 
 ```kotlin
 import androidx.lifecycle.ViewModel
-import io.github.mradzinski.eventus.EventHandler
 import io.github.mradzinski.eventus.EventRouter
 import io.github.mradzinski.eventus.routerScope
 import kotlinx.coroutines.CoroutineScope
 
 class CounterViewModel(
-    handlers: Collection<EventHandler<*, CounterUiState, CounterEffect>>,
+    handlers: Collection<CounterHandler<*>>,
     scope: CoroutineScope = routerScope(),
 ) : ViewModel(scope),
     EventRouter<CounterEvent, CounterUiState, CounterEffect> by EventRouter(

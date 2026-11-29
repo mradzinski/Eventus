@@ -33,6 +33,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
@@ -516,6 +517,24 @@ class DefaultEventRouterTest {
             reported.shouldBeEmpty()
             router.state.value.log shouldContainExactly listOf("start Minus(item=b)")
         }
+
+    @Test
+    fun `a strategy that fails with an error fails in the scope and not where the event is sent`() = runTest {
+        val gates = Gates()
+        val uncaught = mutableListOf<Throwable>()
+
+        val router = router(
+            StepHandler(Plus::class, { _, _ -> TODO() }, gates),
+            StepHandler(Minus::class, DispatchStrategy.Concurrent, gates),
+            context = CoroutineExceptionHandler { _, error -> uncaught += error },
+        )
+
+        send(router, Plus("a"), Minus("b"))
+
+        uncaught.map { it.message } shouldContainExactly listOf("The strategy of StepHandler failed for Plus")
+        uncaught.single().cause.shouldBeInstanceOf<NotImplementedError>()
+        router.state.value.log shouldContainExactly listOf("start Minus(item=b)")
+    }
 
     @Test
     fun `a strategy is asked again when the active events changed while it was deciding`() = runTest {

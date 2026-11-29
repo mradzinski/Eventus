@@ -56,11 +56,11 @@ kotlin {
 }
 
 /** The lowest share of covered lines the build accepts, in percent. */
-val minimumLineCoveragePercent = 95
+val minimumLineCoveragePercent = 97
 
 // Test coverage of the library, measured on the desktop and Android host test runs together.
 // `./gradlew :eventus:koverHtmlReport` writes a browsable report; `koverVerify` (part of `check`, so of
-// `build`) fails when fewer than 95% of the lines are covered.
+// `build`) fails when fewer than 97% of the lines are covered.
 kover {
     reports {
         verify {

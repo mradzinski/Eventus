@@ -39,14 +39,13 @@ dependencies {
     testImplementation(libs.ksp.common.deps)
     // What the sources compiled by the tests refer to.
     testImplementation(projects.eventus)
-    testImplementation(projects.eventusKoin)
+    testImplementation(projects.eventusAnnotations)
     testImplementation(libs.koin.core)
-    testImplementation(projects.eventusMetro)
     testImplementation(libs.metro.runtime)
 }
 
 /** The lowest share of covered lines the build accepts, in percent. The same limit as `:eventus`. */
-val minimumLineCoveragePercent = 95
+val minimumLineCoveragePercent = 97
 
 // The tests run the processor inside their own JVM, so Kover measures it like any other code.
 // `koverVerify` is part of `check`.

@@ -16,8 +16,13 @@ public sealed interface Dispatch {
     public data object Ignore : Dispatch
 
     /**
-     * Cancel the runs of [events], then run the event. A run that was still waiting is cancelled before
-     * it starts. With no events it is the same as [Run].
+     * Cancel the runs of [events], and run the event once they have ended. A run that was still waiting
+     * is cancelled before it starts. With no events it is the same as [Run].
+     *
+     * A cancelled run ends at its next suspension, so work that can be cancelled, as suspending work
+     * is, ends at once and the event runs right away. It is waited for so that what the cancelled run
+     * does on its way out, such as putting the state back in a `finally`, is done before the event's
+     * own handler changes anything. Work that cannot be cancelled holds the event back until it is done.
      */
     public data class Replace(public val events: List<UiEvent>) : Dispatch
 

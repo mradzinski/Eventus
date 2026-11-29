@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -36,11 +38,15 @@ import io.github.mradzinski.eventus.sample.resources.task_editor_save
 import io.github.mradzinski.eventus.sample.resources.task_editor_title_missing
 import io.github.mradzinski.eventus.sample.ui.AppTopBar
 import io.github.mradzinski.eventus.sample.ui.FailureReason
+import io.github.mradzinski.eventus.sample.ui.collectText
 import io.github.mradzinski.eventus.sample.ui.failureText
 import org.jetbrains.compose.resources.stringResource
 
 /** The widest the form gets, so it stays readable on a tablet or a desktop window. */
 private val MaxContentWidth = 640.dp
+
+/** How tall the notes field is before the user has written anything. */
+private const val NOTES_LINES = 4
 
 /** The stateless half of the task editor: it draws [state] and reports what the user does through [onEvent]. */
 @Composable
@@ -118,21 +124,28 @@ private fun Form(form: TaskEditorUiState.Editing, onEvent: (TaskEditorEvent) -> 
             .fillMaxWidth()
             .padding(16.dp),
     ) {
+        // Each field holds its own text, starting from the task as it was loaded. The form in the state
+        // hears about what the user types, to have it when the user saves, and does not drive the fields.
+        val title = rememberTextFieldState(initialText = form.title)
+
+        val notes = rememberTextFieldState(initialText = form.notes)
+
+        title.collectText { onEvent(TaskEditorEvent.OnTitleChange(it)) }
+        notes.collectText { onEvent(TaskEditorEvent.OnNotesChange(it)) }
+
         OutlinedTextField(
-            value = form.title,
-            onValueChange = { onEvent(TaskEditorEvent.OnTitleChange(it)) },
+            state = title,
             label = { Text(stringResource(Res.string.task_editor_field_title)) },
             isError = form.titleMissing,
             supportingText = { TitleHint(titleMissing = form.titleMissing) },
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             modifier = Modifier.fillMaxWidth(),
         )
 
         OutlinedTextField(
-            value = form.notes,
-            onValueChange = { onEvent(TaskEditorEvent.OnNotesChange(it)) },
+            state = notes,
             label = { Text(stringResource(Res.string.task_editor_field_notes)) },
-            minLines = 4,
+            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = NOTES_LINES),
             modifier = Modifier.fillMaxWidth(),
         )
 

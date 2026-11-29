@@ -78,3 +78,15 @@ private fun Any?.toLiteral(): String = when (this) {
 
     else -> toString()
 }
+
+/**
+ * The type as text with every type alias replaced by what it stands for, so that two names of one type
+ * compare as equal. It is for comparing, not for writing into generated code.
+ */
+internal fun KSType.withoutAliases(): String {
+    val type = toClassType() ?: return toSource()
+    val arguments = type.arguments.joinToString { it?.withoutAliases() ?: "*" }
+    val nullable = if (isMarkedNullable) "?" else ""
+
+    return "${type.declaration.displayName}<$arguments>$nullable"
+}

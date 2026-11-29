@@ -23,7 +23,7 @@ import kotlinx.atomicfu.locks.synchronized
 internal class ReportQueue<E : UiEvent>(
     private val observer: RouterObserver<E>,
     private val lock: SynchronizedObject,
-    private val onFailure: (trace: RouterTrace<E>, error: Exception) -> Unit,
+    private val onFailure: (trace: RouterTrace<E>, error: Throwable) -> Unit,
 ) {
 
     /** Reports waiting to be delivered, oldest first. Guarded by [lock]. */
@@ -87,11 +87,12 @@ internal class ReportQueue<E : UiEvent>(
     }
 
     private fun observe(trace: RouterTrace<E>) {
-        // An observer that throws is a mistake in the app's code. It must not stop the reports after it.
+        // An observer that throws is a mistake in the app's code. Whatever it throws, an Error such as a failed
+        // assertion too, it must not stop the reports after it or the event the report is about.
         @Suppress("TooGenericExceptionCaught")
         try {
             observer.observe(trace)
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
             onFailure(trace, error)
         }
     }

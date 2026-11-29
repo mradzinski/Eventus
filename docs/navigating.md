@@ -4,7 +4,7 @@ Navigation is an effect. An event handler says where to go and passes only an id
 owns the back stack does the navigating.
 
 ```kotlin
-class OnTaskClickHandler : EventHandler<OnTaskClick, TaskListUiState, TaskListEffect> {
+class OnTaskClickHandler : TaskListHandler<OnTaskClick> {
 
     override val eventType = OnTaskClick::class
 

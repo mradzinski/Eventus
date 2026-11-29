@@ -15,9 +15,11 @@ internal sealed interface AppEvent : UiEvent {
     /** Sent once, by the view model, when it is created. */
     data object OnAppStarted : AppEvent
 
+    /** The user flipped the "Work offline" switch. [offline] is where the switch is now. */
     data class OnOfflineChange(val offline: Boolean) : AppEvent
 }
 
+/** @property offline Whether the app works offline, which is where the switch in the bar is. */
 internal data class AppUiState(val offline: Boolean = false) : UiState
 
 /** The bar has nothing to do once and forget, so it has no effects. A router still needs the type. */

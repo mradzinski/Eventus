@@ -104,7 +104,9 @@ public class ScreenStore<S : UiState, F : UiEffect> private constructor(
      *
      * When [work] throws, the exception goes on to the caller after the state is put back, so a
      * handler that uses this still reports its failure to the screen's [ErrorHandler]. A [work] that is
-     * cancelled counts as not finished: the state is put back as well.
+     * cancelled counts as not finished: the state is put back as well. That includes a run that a
+     * newer event replaces, as `Latest` does: the router lets the replaced run end before the newer one
+     * starts, so the older change is put back first and the newer one is what stays.
      *
      * Use this for state that only this screen holds. If something else replaces the same part of the
      * state while [work] runs, such as a handler that observes a repository, it overwrites the change.

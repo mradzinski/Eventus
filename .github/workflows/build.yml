@@ -96,8 +96,8 @@ jobs:
         run: ./gradlew :eventus-test:koverVerify :eventus-test:koverXmlReport
 
       # All four reports, so the coverage Codecov shows is that of the library, the processor, the Compose
-      # helpers and the test helper together. eventus-koin and eventus-metro hold one annotation each and no
-      # code to cover.
+      # helpers and the test helper together. eventus-annotations holds annotations only and no code to
+      # cover.
       - name: Send the coverage to Codecov
         uses: codecov/codecov-action@v7
         with:
@@ -135,10 +135,10 @@ jobs:
       - name: Test in the browser
         run: ./gradlew :eventus:wasmJsBrowserTest :eventus:jsBrowserTest
 
-      # eventus-koin and eventus-metro hold one annotation each and have no tests: compiling them for the web
-      # is their check here.
-      - name: Compile the Koin and Metro annotations for the web
-        run: ./gradlew :eventus-koin:compileKotlinWasmJs :eventus-koin:compileKotlinJs :eventus-metro:compileKotlinWasmJs :eventus-metro:compileKotlinJs
+      # eventus-annotations holds annotations only and has no tests: compiling it for the web is its check
+      # here.
+      - name: Compile the annotations for the web
+        run: ./gradlew :eventus-annotations:compileKotlinWasmJs :eventus-annotations:compileKotlinJs
 
       # The Compose helpers' tests in headless Chrome on Wasm. On JavaScript they are only compiled: the
       # drawing engine Compose needs is not loaded in that target's test page.
@@ -210,10 +210,10 @@ jobs:
       - name: Test on the iOS simulator and check the public API
         run: ./gradlew :eventus:iosSimulatorArm64Test :eventus:compileKotlinIosArm64 :eventus:compileKotlinIosX64 :eventus:checkKotlinAbi
 
-      # Three other published modules: their public API against the record, which for eventus-koin and
-      # eventus-metro compiles them for every target.
-      - name: Check the public API of the Koin and Metro annotations and the symbol processor
-        run: ./gradlew :eventus-koin:checkKotlinAbi :eventus-metro:checkKotlinAbi :eventus-ksp:checkKotlinAbi
+      # Two other published modules: their public API against the record, which for eventus-annotations
+      # compiles it for every target.
+      - name: Check the public API of the annotations and the symbol processor
+        run: ./gradlew :eventus-annotations:checkKotlinAbi :eventus-ksp:checkKotlinAbi
 
       # The Compose helpers' tests on the iOS simulator, and their public API against the record.
       - name: Test the Compose helpers on the iOS simulator and check their public API

@@ -1,6 +1,7 @@
 package io.github.mradzinski.eventus.test
 
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -65,6 +66,41 @@ class FailuresTest {
 
         thrown.message shouldBe "no 1"
         thrown.suppressedExceptions.map { it.message } shouldContainExactly listOf("no 2")
+    }
+
+    @Test
+    fun `a failure that happens after the failures were read still fails the test`() = runTest {
+        val thrown = shouldThrow<IllegalStateException> {
+            eventHandlerTest(
+                handlers = listOf(FailingItemClickHandler()),
+                initialState = TestState(),
+            ) {
+                failures.shouldBeEmpty()
+
+                dispatch(TestEvent.OnItemClick("1"))
+            }
+        }
+
+        thrown.message shouldBe "no 1"
+    }
+
+    @Test
+    fun `only the failures that happen after the last read fail the test`() = runTest {
+        val thrown = shouldThrow<IllegalStateException> {
+            eventHandlerTest(
+                handlers = listOf(FailingItemClickHandler()),
+                initialState = TestState(),
+            ) {
+                dispatch(TestEvent.OnItemClick("1"))
+
+                failures.map { it.message } shouldContainExactly listOf("no 1")
+
+                dispatch(TestEvent.OnItemClick("2"), TestEvent.OnItemClick("3"))
+            }
+        }
+
+        thrown.message shouldBe "no 2"
+        thrown.suppressedExceptions.map { it.message } shouldContainExactly listOf("no 3")
     }
 
     @Test

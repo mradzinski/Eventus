@@ -64,7 +64,8 @@ There is no store, router or scope to create, and nothing to clean up. Return th
 function, as you do with `runTest`.
 
 The event handler runs through a real router, so its dispatch strategy applies. This test could not
-be written by calling `handle` directly:
+be written by calling `handle` directly. The fake's refresh takes a second here, so the first refresh
+is still running when the second one arrives:
 
 ```kotlin
 @Test
@@ -72,6 +73,8 @@ fun `a second refresh is ignored while the first runs`() = runEventHandlerTest(
     handler = OnRefreshHandler(tasks),
     initialState = TaskListUiState(),
 ) {
+    tasks.refreshTakes = 1.seconds
+
     dispatch(OnRefresh, OnRefresh)
 
     tasks.refreshes shouldBe 1
@@ -178,7 +181,6 @@ fun `it searches once the user has stopped typing`() = runEventHandlerTest(
     dispatch(OnQueryChange("c"), OnQueryChange("ca"))
     advanceBy(299.milliseconds)
 
-    state.query shouldBe "ca"
     products.searched shouldBe emptyList()
 
     advanceBy(1.milliseconds)

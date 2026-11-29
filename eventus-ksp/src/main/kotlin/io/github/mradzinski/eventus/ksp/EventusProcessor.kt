@@ -23,9 +23,18 @@ internal class EventusProcessor(private val logger: KSPLogger, private val codeG
         val request = resolver.koinModuleRequest()
         val koinProblems = if (request.property == null) emptyList() else scan.koinProblems()
         val metro = resolver.metroBindingsRequest(scan)
-        val problems = scan.routingProblems() + request.problems + koinProblems + metro.problems
 
-        problems.forEach { logger.error(it.message, it.symbol) }
+        val problems = scan.routingProblems() +
+            scan.directHandlerProblems() +
+            scan.viewModelProblems() +
+            request.problems +
+            koinProblems +
+            metro.problems
+
+        // Two checks can find the same mistake, and one line is enough for it.
+        problems
+            .distinctBy { it.message }
+            .forEach { logger.error(it.message, it.symbol) }
 
         if (request.property != null) {
             writeKoinModule(

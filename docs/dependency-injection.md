@@ -229,8 +229,8 @@ set. The other platforms need a container of their own, such as [Koin](#using-ko
 
 ## Using another container that resolves at compile time
 
-Containers such as Dagger keep type arguments, so there you can multibind each handler into
-`Set<EventHandler<*, TaskListUiState, TaskListEffect>>` and inject that set into the view model.
+With a container such as Dagger, multibind each event handler into `Set<TaskListHandler<*>>` and
+inject that set into the view model.
 For Hilt, which is built on Dagger, see [using Hilt](#using-hilt).
 
 ## Wiring by hand

@@ -68,12 +68,17 @@ sealed interface CounterEvent : UiEvent {
 
 The logic for one event. Each event has exactly one event handler, and each event handler is a class
 of its own, with a test of its own. An event handler takes what it depends on in its constructor,
-such as a repository, and receives the event and the store with each call:
+such as a repository, and receives the event and the store with each call.
+
+Each screen has a handler interface. It names the screen's event, state and effect types once,
+every event handler of the screen implements it, and the view model asks for its event handlers:
 
 ```kotlin
+interface CounterHandler<E : CounterEvent> : EventHandler<E, CounterUiState, CounterEffect>
+
 class OnSaveClickHandler(
     private val counters: CounterRepository,
-) : EventHandler<CounterEvent.OnSaveClick, CounterUiState, CounterEffect> {
+) : CounterHandler<CounterEvent.OnSaveClick> {
 
     override val eventType = CounterEvent.OnSaveClick::class
 

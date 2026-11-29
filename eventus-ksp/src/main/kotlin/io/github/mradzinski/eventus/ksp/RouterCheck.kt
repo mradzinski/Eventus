@@ -12,16 +12,7 @@ import com.google.devtools.ksp.symbol.KSType
  */
 internal fun Router.widerTypeProblem(handlers: List<Handler>, handled: Set<String>): Problem? {
     val event = event ?: return null
-
-    val own = handlers
-        .filter { it.state.isSameAs(state) && it.effect.isSameAs(effect) }
-        .mapNotNull { it.routableEvent?.displayName }
-
-    val foreign = event
-        .concreteEvents()
-        .map { it.displayName }
-        .filter { it in handled && it !in own }
-        .sorted()
+    val foreign = eventsOfOtherScreens(handlers, handled)
 
     if (foreign.isEmpty()) return null
 
@@ -34,11 +25,30 @@ internal fun Router.widerTypeProblem(handlers: List<Handler>, handled: Set<Strin
     )
 }
 
+/**
+ * The events this router routes whose handlers are all written for another state or other effects, in
+ * name order.
+ */
+internal fun Router.eventsOfOtherScreens(handlers: List<Handler>, handled: Set<String>): List<String> {
+    val event = event ?: return emptyList()
+
+    val own = handlers
+        .filter { it.state.isSameAs(state) && it.effect.isSameAs(effect) }
+        .mapNotNull { it.routableEvent?.displayName }
+
+    return event
+        .concreteEvents()
+        .map { it.displayName }
+        .filter { it in handled && it !in own }
+        .sorted()
+}
+
 /** Unknown types are taken as the same: the check reports only what it is sure of. */
-private fun KSType?.isSameAs(other: KSType?): Boolean = this == null || other == null || toSource() == other.toSource()
+private fun KSType?.isSameAs(other: KSType?): Boolean =
+    this == null || other == null || withoutAliases() == other.withoutAliases()
 
 /** The event classes a router of this type accepts. */
-private fun KSClassDeclaration.concreteEvents(): List<KSClassDeclaration> = when {
+internal fun KSClassDeclaration.concreteEvents(): List<KSClassDeclaration> = when {
     isSealed -> leaves()
     isAbstract -> emptyList()
     else -> listOf(this)

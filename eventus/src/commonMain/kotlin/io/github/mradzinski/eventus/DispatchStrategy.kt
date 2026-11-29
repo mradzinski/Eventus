@@ -71,7 +71,8 @@ public fun interface DispatchStrategy<in E : UiEvent> {
         public val Concurrent: DispatchStrategy<UiEvent> = DispatchStrategy { _, _ -> Dispatch.Run }
 
         /**
-         * A new event cancels every active event that is a [T] and then runs. For input that makes the
+         * A new event cancels every active event that is a [T] and runs once those have ended, which for
+         * work that can be cancelled is at once: see [Dispatch.Replace]. For input that makes the
          * previous work pointless, such as a search box or a slider.
          */
         @Suppress("FunctionName") // Reads as the name of the strategy.
@@ -79,7 +80,7 @@ public fun interface DispatchStrategy<in E : UiEvent> {
 
         /**
          * A new event cancels the active events that are a [T] and have the same [key], such as the id
-         * of an item, and then runs.
+         * of an item, and runs once those have ended: see [Dispatch.Replace].
          */
         @Suppress("FunctionName") // Reads as the name of the strategy.
         public inline fun <reified T : UiEvent> Latest(noinline key: (T) -> Any?): DispatchStrategy<T> =

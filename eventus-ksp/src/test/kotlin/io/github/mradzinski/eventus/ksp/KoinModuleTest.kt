@@ -249,21 +249,6 @@ class KoinModuleTest {
     }
 
     @Test
-    fun `a handler with no screen interface fails the build when a module is requested`() {
-        val handlers = allListHandlers.replace(
-            "class OnStartHandler : ListHandler<ListEvent.OnStart>",
-            "class OnStartHandler : $EVENT_HANDLER<ListEvent.OnStart, ListState, ListEffect>",
-        )
-
-        val requested = compile(listScreen, handlers, koinModuleRequest)
-        val notRequested = compile(listScreen, handlers)
-
-        requested.problems shouldHaveSize 1
-        requested.problems.single() shouldStartWith "app.OnStartHandler implements EventHandler directly"
-        notRequested.problems.shouldBeEmpty()
-    }
-
-    @Test
     fun `a handler the router can never call is left out of the module`() {
         val handler = listHandler(name = "RowHandler", event = "ListEvent.Row")
         val compiled = compile(listScreen, allListHandlers, handler, koinModuleRequest)

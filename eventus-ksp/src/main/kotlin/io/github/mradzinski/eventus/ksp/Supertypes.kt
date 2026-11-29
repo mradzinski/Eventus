@@ -20,9 +20,19 @@ internal class SupertypePath(val supertype: ClassType, val through: List<KSClass
 internal fun KSClassDeclaration.pathTo(
     qualifiedName: String,
     bound: Map<String, KSType> = emptyMap(),
-): SupertypePath? = superTypes
+): SupertypePath? = pathsTo(qualifiedName, bound).firstOrNull()
+
+/**
+ * Every way from this class to the supertype named [qualifiedName], in the order its supertypes are
+ * written. A class that implements two interfaces of that supertype has two.
+ */
+internal fun KSClassDeclaration.pathsTo(
+    qualifiedName: String,
+    bound: Map<String, KSType> = emptyMap(),
+): List<SupertypePath> = superTypes
     .mapNotNull { it.resolve().toClassType(bound) }
-    .firstNotNullOfOrNull { it.pathOnTo(qualifiedName) }
+    .flatMap { it.pathsOnTo(qualifiedName) }
+    .toList()
 
 internal fun KSClassDeclaration.isSubtypeOf(qualifiedName: String): Boolean = pathTo(qualifiedName) != null
 
@@ -46,13 +56,13 @@ internal fun KSType.toClassType(bound: Map<String, KSType> = emptyMap()): ClassT
     return (declaration as? KSClassDeclaration)?.let { ClassType(it, arguments) }
 }
 
-/** The way from this supertype to the one named [qualifiedName]: none if it is that one, or through it. */
-private fun ClassType.pathOnTo(qualifiedName: String): SupertypePath? {
-    if (declaration.displayName == qualifiedName) return SupertypePath(this, through = emptyList())
+/** The ways from this supertype to the one named [qualifiedName]: one if it is that one, or those through it. */
+private fun ClassType.pathsOnTo(qualifiedName: String): List<SupertypePath> {
+    if (declaration.displayName == qualifiedName) return listOf(SupertypePath(this, through = emptyList()))
 
-    val path = declaration.pathTo(qualifiedName, bindings())
-
-    return path?.let { SupertypePath(it.supertype, through = listOf(declaration) + it.through) }
+    return declaration
+        .pathsTo(qualifiedName, bindings())
+        .map { SupertypePath(it.supertype, through = listOf(declaration) + it.through) }
 }
 
 private fun KSType.substitute(bound: Map<String, KSType>): KSType? {

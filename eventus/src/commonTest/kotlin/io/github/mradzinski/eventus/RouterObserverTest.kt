@@ -214,6 +214,42 @@ class RouterObserverTest {
     }
 
     @Test
+    fun `an observer that fails with an error on every report stops neither the event nor the reports`() = runTest {
+        val uncaught = mutableListOf<Throwable>()
+
+        val router = router(
+            ShowHandler(),
+            context = CoroutineExceptionHandler { _, error -> uncaught += error },
+            observer = { trace ->
+                reports += trace
+
+                throw AssertionError("bad observer")
+            },
+        )
+
+        send(router, Run("a"), Run("b"))
+
+        router.state.value.log shouldContainExactly listOf("shown a", "shown b")
+        sentences() shouldContainExactly listOf(
+            "#1 Run(id=a) runs",
+            "#1 Run(id=a) started",
+            "#1 Run(id=a) emitted Shown(text=a)",
+            "#1 Run(id=a) completed",
+            "#2 Run(id=b) runs",
+            "#2 Run(id=b) started",
+            "#2 Run(id=b) emitted Shown(text=b)",
+            "#2 Run(id=b) completed",
+        )
+        uncaught.map { it.cause?.message }.distinct() shouldContainExactly listOf("bad observer")
+        uncaught.size shouldBe 8
+
+        router.effects.test {
+            awaitItem() shouldBe Shown("a")
+            awaitItem() shouldBe Shown("b")
+        }
+    }
+
+    @Test
     fun `an effect is reported when it is emitted with the event it came from`() = runTest {
         val router = router(ShowHandler())
 

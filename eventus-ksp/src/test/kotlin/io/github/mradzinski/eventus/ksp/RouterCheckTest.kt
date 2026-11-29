@@ -32,7 +32,11 @@ class RouterCheckTest {
             data object TasksState : UiState
             sealed interface TasksEffect : UiEffect
 
-            class OnRefreshHandler : EventHandler<TasksEvent.List.OnRefresh, ListState, TasksEffect> {
+            interface ListHandler<E : TasksEvent.List> : EventHandler<E, ListState, TasksEffect>
+            interface EditorHandler<E : TasksEvent.Editor> : EventHandler<E, EditorState, TasksEffect>
+            interface FeatureHandler<E : TasksEvent> : EventHandler<E, TasksState, TasksEffect>
+
+            class OnRefreshHandler : ListHandler<TasksEvent.List.OnRefresh> {
                 override val eventType = TasksEvent.List.OnRefresh::class
                 override suspend fun handle(
                     event: TasksEvent.List.OnRefresh,
@@ -40,7 +44,7 @@ class RouterCheckTest {
                 ) = Unit
             }
 
-            class OnSaveClickHandler : EventHandler<TasksEvent.Editor.OnSaveClick, EditorState, TasksEffect> {
+            class OnSaveClickHandler : EditorHandler<TasksEvent.Editor.OnSaveClick> {
                 override val eventType = TasksEvent.Editor.OnSaveClick::class
                 override suspend fun handle(
                     event: TasksEvent.Editor.OnSaveClick,
@@ -48,7 +52,7 @@ class RouterCheckTest {
                 ) = Unit
             }
 
-            class OnBackClickHandler : EventHandler<$back, TasksState, TasksEffect> {
+            class OnBackClickHandler : FeatureHandler<$back> {
                 override val eventType = $back::class
                 override suspend fun handle(event: $back, store: ScreenStore<TasksState, TasksEffect>) = Unit
             }

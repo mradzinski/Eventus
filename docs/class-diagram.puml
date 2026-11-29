@@ -114,6 +114,8 @@ package "Internal: io.github.mradzinski.eventus.internal" as Internal {
         number: Long
         job: Job
         replacedBy: Long?
+        waitsFor: List<ActiveRun<E>>
+        awaitEarlierRuns()
         ended(cause, scopeIsActive): RouterTrace<E>
     }
 

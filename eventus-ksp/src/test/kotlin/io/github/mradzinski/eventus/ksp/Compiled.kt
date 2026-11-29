@@ -78,6 +78,19 @@ internal val allListHandlers: String = listOf(
     listHandler(name = "RowClickHandler", event = "ListEvent.Row.Click"),
 ).joinToString(separator = "\n\n")
 
+/** A view model of [listScreen] that takes the event handlers of its handler interface. */
+internal val listViewModel: String = """
+    class ListViewModel(
+        handlers: Collection<ListHandler<*>>,
+        router: io.github.mradzinski.eventus.EventRouter<ListEvent, ListState, ListEffect>,
+    ) : io.github.mradzinski.eventus.EventRouter<ListEvent, ListState, ListEffect> by router
+""".trimIndent()
+
+/** What the processor says of [handler], given by its full name, when it implements `EventHandler` itself. */
+internal fun implementsDirectly(handler: String): String =
+    "$handler implements EventHandler directly, which does not say whose event handler it is. Declare a " +
+        "handler interface that extends EventHandler, and implement that."
+
 /** The request for a generated Koin module, as an app writes it in common code. */
 internal val koinModuleRequest: String = """
     @io.github.mradzinski.eventus.koin.EventusKoinModule

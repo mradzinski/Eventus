@@ -38,6 +38,28 @@ line:
 
 - **An event with no handler class**, in the sealed type or in a sealed type nested in it.
 - **An event with two handler classes.**
+- **A type inside the sealed event type that is neither sealed nor final**: an interface, an abstract
+  class or an open class. The events below such a type cannot be listed, so none of them would be
+  checked. Make it `sealed`. A class that is an event itself can be made final instead.
+- **An event that a view model routes with no handler among those it takes.** A view model says whose
+  event handlers it takes in its constructor, as in `handlers: Collection<ListHandler<*>>`, and it can
+  only be given handlers that implement that interface. When none of them handles one of the events
+  the view model routes, the build fails: the router would only find out when the event is sent. The
+  error names the view model and the event. Give the event a handler that implements the interface,
+  or take the event out of the type the view model routes.
+- **A view model that takes its event handlers as plain `EventHandler`**, as in
+  `handlers: Collection<EventHandler<*, ListState, ListEffect>>`. That type accepts the handler of any
+  event, so it does not say whose event handlers the view model takes and they cannot be checked
+  against the events it routes. Give the screen a handler interface and take its event handlers:
+  `handlers: Collection<ListHandler<*>>`.
+- **An event handler that implements `EventHandler` directly**, as in
+  `class OnOpenHandler : EventHandler<OnOpen, ListState, ListEffect>`. That type does not say which
+  screen the handler belongs to. Give the screen a handler interface and implement it:
+  `class OnOpenHandler : ListHandler<OnOpen>`.
+- **An event handler that two view models would both be given**, such as
+  `class OnOpenHandler : ListHandler<OnOpen>, EditorHandler<OnOpen>` when one view model takes the
+  handlers of `ListHandler` and another those of `EditorHandler`. An event handler belongs to one
+  screen.
 - **A handler the router can never call**: one whose event type is a sealed or abstract type, or a type
   parameter. The router sends an event to the handler of its exact class.
 - **A view model that routes a wider type than it can handle.** A class that implements
@@ -63,7 +85,7 @@ Add the annotation to the Gradle module's common dependencies:
 
 ```kotlin
 commonMain.dependencies {
-    implementation("io.github.mradzinski:eventus-koin:1.0.0-rc03")
+    implementation("io.github.mradzinski:eventus-annotations:1.0.0-rc03")
 }
 ```
 
@@ -121,15 +143,17 @@ val taskListModule = module {
 
 A new event then takes a new event class and a new handler class, and nothing else.
 
-The processor reports a build error when one of these four rules is broken:
+The processor reports a build error when one of these three rules is broken:
 
 - **The property is an `expect` property of Koin's type `Module`**, and a Gradle module has one. It
   holds the handlers of every screen in that Gradle module.
-- **Every handler implements the handler interface of its screen**, not `EventHandler` directly. That
-  interface is what the view model asks Koin for.
 - **No handler is `private`.** The generated code is in another file. `internal` is fine.
 - **Every target has its `ksp` line.** A target without one does not compile: the compiler reports
   that the `expect` property has no `actual` declaration there.
+
+The view model asks Koin for the handler interface of its screen. The generated module binds a handler
+to every type between it and `EventHandler`, so a handler with a base class or a narrower interface of
+its own is still found by the screen's interface.
 
 The generated module resolves each constructor parameter of a handler with Koin's `get()`. `expect`
 exists only in a multiplatform module, so a module with a single platform gets the check but not the
@@ -137,14 +161,14 @@ generated module.
 
 ## Generating the Metro bindings
 
-Metro support starts with version `1.0.0-rc02` of `eventus-ksp` and `eventus-metro`. It was written
-for and tested with Metro 1.6.0, and uses only what Metro documents.
+Metro support starts with version `1.0.0-rc02`. It was written for and tested with Metro 1.6.0, and uses
+only what Metro documents.
 
 Add the annotation to the dependencies of the Gradle module, next to Metro's own Gradle plugin:
 
 ```kotlin
 commonMain.dependencies {
-    implementation("io.github.mradzinski:eventus-metro:1.0.0-rc03")
+    implementation("io.github.mradzinski:eventus-annotations:1.0.0-rc03")
 }
 ```
 
@@ -271,11 +295,11 @@ The processor reports a build error when one of these rules is broken:
 - **The interface is not `private`**, and neither is any handler that implements it. The generated
   code is in another file. `internal` is fine.
 - **The scope is a class the compiler can find.**
-- **Every event handler of the screen implements the annotated interface.** A handler that implements
-  `EventHandler` directly, for the same state and effects, is in no set that Metro provides.
+- **No event handler is under two annotated interfaces**, also when one of them extends the other.
 
-Three more things to know:
+Four more things to know:
 
+- **The container holds the event handlers that implement the annotated interface**, and no others.
 - **The container is as visible as the interface.** An `internal` interface gets an `internal`
   container, which only a graph in the same Gradle module sees.
 - **Metro supplies each constructor parameter of a handler by its type.** A qualifier on the

@@ -27,8 +27,7 @@ include(":eventus")
 // Optional additions to the library, each published as its own artifact: the annotation that asks for a
 // generated Koin module, the annotation that asks for generated Metro bindings, and the symbol processor that
 // checks every event has a handler and writes both.
-include(":eventus-koin")
-include(":eventus-metro")
+include(":eventus-annotations")
 include(":eventus-ksp")
 // Optional helpers for a Compose UI: collecting effects, and telling the router the screen is visible.
 include(":eventus-compose")

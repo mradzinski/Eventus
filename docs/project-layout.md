@@ -4,8 +4,7 @@
 |---|---|
 | `eventus/` | The library. All code is in `commonMain`. |
 | `eventus/api/` | The recorded public API. `checkKotlinAbi` fails when the code no longer matches it. |
-| `eventus-koin/` | The `@EventusKoinModule` annotation, and nothing else. |
-| `eventus-metro/` | The `@ContributesEventHandlers` annotation, and nothing else. |
+| `eventus-annotations/` | The annotations the symbol processor reads: `@EventusKoinModule` and `@ContributesEventHandlers`. Nothing else. |
 | `eventus-ksp/` | The symbol processor: the event handler check, the generated Koin module and the generated Metro bindings. JVM only, as a build tool. |
 | `eventus-compose/` | The Compose helpers: `collectEffects` and `notifyVisibility`. |
 | `eventus-test/` | The test helper: `runEventHandlerTest`. |
@@ -86,7 +85,7 @@ tests need Chrome, and the iOS tests need a Mac with an iOS simulator:
 Run the checks of the optional artifacts:
 
 ```bash
-./gradlew :eventus-koin:check :eventus-metro:check :eventus-ksp:check :eventus-compose:check :eventus-test:check
+./gradlew :eventus-annotations:check :eventus-ksp:check :eventus-compose:check :eventus-test:check
 ```
 
 Format your changes before you send them. This applies the project's style, including its own rules

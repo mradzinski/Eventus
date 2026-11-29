@@ -48,7 +48,7 @@ kotlin {
             implementation(projects.sampleKoin.core.ui)
 
             implementation(projects.eventus)
-            implementation(projects.eventusKoin)
+            implementation(projects.eventusAnnotations)
             implementation(projects.eventusCompose)
 
             implementation(libs.compose.runtime)

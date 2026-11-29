@@ -56,7 +56,7 @@ with the handling:
 
 ```kotlin
 class CounterViewModel(
-    handlers: Collection<EventHandler<*, CounterUiState, CounterEffect>>,
+    handlers: Collection<CounterHandler<*>>,
     errorHandler: CounterErrorHandler,
     scope: CoroutineScope = routerScope(),
 ) : ViewModel(scope),

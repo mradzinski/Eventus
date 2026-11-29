@@ -16,7 +16,7 @@ sealed interface TaskListEvent : UiEvent {
 
 class OnScreenOpenedHandler(
     private val tasks: TaskRepository,
-) : EventHandler<OnScreenOpened, TaskListUiState, TaskListEffect> {
+) : TaskListHandler<OnScreenOpened> {
 
     override val eventType = OnScreenOpened::class
     override val strategy = DispatchStrategy.Latest<OnScreenOpened>()   // sent again, it starts over; it never runs twice
@@ -57,7 +57,7 @@ data class OnVisibilityChange(val visible: Boolean) : ChatEvent
 
 class OnVisibilityChangeHandler(
     private val socket: ChatSocket,
-) : EventHandler<OnVisibilityChange, ChatUiState, ChatEffect> {
+) : ChatHandler<OnVisibilityChange> {
 
     override val eventType = OnVisibilityChange::class
     override val strategy = DispatchStrategy.Latest<OnVisibilityChange>()

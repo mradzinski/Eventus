@@ -43,7 +43,7 @@ private fun KSPropertyDeclaration.wrongTypeProblem(): Problem? {
         .resolve()
         .toClassType()
 
-    if (type?.declaration?.displayName == KOIN_MODULE) return null
+    if (type != null && type.declaration.displayName == KOIN_MODULE) return null
 
     return Problem(
         message = "${simpleName.asString()} must have the type $KOIN_MODULE.",

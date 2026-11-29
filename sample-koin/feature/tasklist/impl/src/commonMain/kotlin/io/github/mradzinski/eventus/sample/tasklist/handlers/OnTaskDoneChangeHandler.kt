@@ -12,8 +12,8 @@ import io.github.mradzinski.eventus.sample.tasklist.TaskListStore
  * one that shows the change early and takes it back.
  *
  * The strategy is `Latest` for each task. A second tap on a task cancels the save of the first one and
- * starts right away, so the checkbox follows the finger and only the last choice reaches the server. A
- * tap on another task cancels nothing.
+ * starts once that save has ended, which a save that can be cancelled does at once, so the checkbox
+ * follows the finger and only the last choice reaches the server. A tap on another task cancels nothing.
  */
 class OnTaskDoneChangeHandler(private val tasks: TaskRepository) : TaskListHandler<OnTaskDoneChange> {
 

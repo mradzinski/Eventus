@@ -57,7 +57,7 @@ kotlin {
             implementation(projects.sampleMetro.feature.taskeditor.impl)
 
             implementation(projects.eventus)
-            implementation(projects.eventusMetro)
+            implementation(projects.eventusAnnotations)
 
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

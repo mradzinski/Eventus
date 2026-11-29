@@ -22,7 +22,7 @@ internal fun Resolver.metroBindingsRequest(scan: Scan): MetroBindingsRequest {
         .sortedBy { it.displayName }
         .toList()
 
-    val problems = screens.flatMap { it.metroProblems(scan) }
+    val problems = screens.flatMap { it.metroProblems(scan) } + scan.underSeveralOf(screens)
     val broken = problems.map { it.symbol }
 
     // A screen with nothing to contribute gets no container: Metro then reports the missing set itself.
@@ -48,7 +48,7 @@ private fun KSClassDeclaration.toMetroBindings(scan: Scan): MetroBindings? {
 
 /** The handlers the router can call that implement this interface, in name order so every target agrees. */
 private fun Scan.handlersOf(screen: KSClassDeclaration): List<Handler> = handlers
-    .filter { handler -> handler.isRoutable() && handler.screenInterfaces.any { it.displayName == screen.displayName } }
+    .filter { it.isRoutable() && it.reaches(screen) }
     .sortedBy { it.declaration.displayName }
 
 private fun KSClassDeclaration.metroProblems(scan: Scan): List<Problem> {
@@ -58,48 +58,37 @@ private fun KSClassDeclaration.metroProblems(scan: Scan): List<Problem> {
         .filter { Modifier.PRIVATE in it.modifiers }
         .map { it.privateProblem(generated = "the generated Metro bindings") }
 
-    return listOfNotNull(notHandlerInterfaceProblem(), privateScreenProblem(), unknownScopeProblem()) +
-        private +
-        leftOutProblems(scan)
+    return listOfNotNull(notHandlerInterfaceProblem(), privateScreenProblem(), unknownScopeProblem()) + private
 }
 
 /**
- * The handlers written for the state and effects of this screen that implement `EventHandler` directly.
- * Such a handler is in no set that Metro provides, so its screen would only find out when the event is
- * sent. A handler under another interface is left alone: that is another screen's.
+ * The handlers under more than one of the [annotated] interfaces, as when one of two annotated interfaces
+ * extends the other. Such a handler would be in the bindings of each.
  */
-private fun KSClassDeclaration.leftOutProblems(scan: Scan): List<Problem> {
-    val written = pathTo(EVENT_HANDLER)?.supertype?.arguments ?: return emptyList()
+private fun Scan.underSeveralOf(annotated: List<KSClassDeclaration>): List<Problem> = handlers
+    .sortedBy { it.declaration.displayName }
+    .mapNotNull { handler ->
+        val names = annotated
+            .filter { handler.reaches(it) }
+            .map { it.displayName }
 
-    val own = stateAndEffect(
-        state = written.getOrNull(STATE_ARGUMENT),
-        effect = written.getOrNull(EFFECT_ARGUMENT),
-    )
+        if (names.size < 2) return@mapNotNull null
 
-    return scan.handlers
-        .filter { it.screenInterfaces.isEmpty() }
-        .filter { stateAndEffect(state = it.state, effect = it.effect) == own }
-        .sortedBy { it.declaration.displayName }
-        .map { it.leftOutProblem(screen = this) }
-}
-
-/** The two types as text, to compare what a handler is written for with what a screen is. */
-private fun stateAndEffect(state: KSType?, effect: KSType?): List<String> = listOfNotNull(state, effect)
-    .map { it.toSource() }
-
-private fun Handler.leftOutProblem(screen: KSClassDeclaration): Problem = Problem(
-    message = "${declaration.displayName} implements EventHandler directly, so it is not in the Metro bindings " +
-        "of ${screen.displayName}, whose state and effects it is written for. Implement " +
-        "${screen.simpleName.asString()} instead.",
-    symbol = declaration,
-)
+        Problem(
+            message = "${handler.declaration.displayName} is under more than one handler interface that asks " +
+                "for Metro bindings: ${names.dropLast(1).joinToString()} and ${names.last()}. It would be in the " +
+                "bindings of each, and an event handler goes into one set of bindings. Annotate only one of " +
+                "them, or implement only one of them.",
+            symbol = handler.declaration,
+        )
+    }
 
 private fun KSClassDeclaration.notHandlerInterfaceProblem(): Problem? {
     if (classKind == ClassKind.INTERFACE && isSubtypeOf(EVENT_HANDLER)) return null
 
     return Problem(
         message = "$displayName must be an interface that extends EventHandler: @ContributesEventHandlers goes " +
-            "on the handler interface of a screen.",
+            "on a handler interface.",
         symbol = this,
     )
 }

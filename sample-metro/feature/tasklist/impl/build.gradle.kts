@@ -49,7 +49,7 @@ kotlin {
             implementation(projects.sampleMetro.core.ui)
 
             implementation(projects.eventus)
-            implementation(projects.eventusMetro)
+            implementation(projects.eventusAnnotations)
             implementation(projects.eventusCompose)
 
             implementation(libs.compose.runtime)

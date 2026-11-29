@@ -14,6 +14,10 @@ feature/taskeditor/impl/build.gradle.kts
 feature/tasklist/impl/build.gradle.kts
 iosApp/iosApp.xcodeproj/project.pbxproj
 
+# Metro creates the activity from the graph, so its manifest turns off lint's check for a constructor
+# without parameters, as Metro's own samples do.
+androidApp/src/main/AndroidManifest.xml
+
 # The app's name: "Sample Eventus Koin" and "Sample Eventus Metro".
 androidApp/src/main/res/values/strings.xml
 core/ui/src/commonMain/composeResources/values/strings.xml

@@ -30,7 +30,7 @@ other screen already observes:
 // The settings screen's own handler. It never mentions the home screen.
 class OnUnitsChangeHandler(
     private val settings: SettingsRepository,
-) : EventHandler<OnUnitsChange, SettingsUiState, SettingsEffect> {
+) : SettingsHandler<OnUnitsChange> {
 
     override val eventType = OnUnitsChange::class
 

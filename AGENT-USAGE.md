@@ -30,8 +30,8 @@ it is published. If it is not there, or you cannot check, tell the user and do n
 |---|---|---|
 | Use the library (always) | `eventus` | `commonMain` `implementation` |
 | Fail the build when an event has no handler (recommended) | `eventus-ksp` | One KSP configuration for each target |
-| Have the Koin module of your handlers generated | `eventus-koin` and `eventus-ksp` | `commonMain` `implementation`, plus the KSP lines |
-| Have the Metro bindings of your handlers generated | `eventus-metro` and `eventus-ksp` | `commonMain` `implementation`, plus the KSP lines |
+| Have the Koin module of your handlers generated | `eventus-annotations` and `eventus-ksp` | `commonMain` `implementation`, plus the KSP lines |
+| Have the Metro bindings of your handlers generated | `eventus-annotations` and `eventus-ksp` | `commonMain` `implementation`, plus the KSP lines |
 | Collect effects in a Compose UI with one call | `eventus-compose` | `commonMain` `implementation` |
 | Test event handlers (always, with the library) | `eventus-test`, from `1.0.0-rc03` | `commonTest` `implementation` |
 
@@ -39,7 +39,7 @@ Requirements: Kotlin 2.4.21 or newer. Targets: `android` (minSdk 24), `jvm`, `io
 `iosSimulatorArm64`, `iosX64`, `js`, `wasmJs`. `eventus-compose` has no `iosX64`.
 
 ```kotlin
-// build.gradle.kts of the Gradle module that holds the screens
+// build.gradle.kts of the feature module
 plugins {
     id("com.google.devtools.ksp") version "2.3.14"   // only for eventus-ksp; 2.3.12 or newer
 }
@@ -49,8 +49,7 @@ kotlin {
         commonMain.dependencies {
             implementation("io.github.mradzinski:eventus:1.0.0-rc03")
             implementation("io.github.mradzinski:eventus-compose:1.0.0-rc03")   // optional
-            implementation("io.github.mradzinski:eventus-koin:1.0.0-rc03")      // optional
-            implementation("io.github.mradzinski:eventus-metro:1.0.0-rc03")     // optional
+            implementation("io.github.mradzinski:eventus-annotations:1.0.0-rc03")   // optional: Koin or Metro
         }
         commonTest.dependencies {
             implementation("io.github.mradzinski:eventus-test:1.0.0-rc03")      // always; from 1.0.0-rc03
@@ -145,9 +144,10 @@ fun <E : UiEvent, S : UiState, F : UiEffect> EventRouter(
     observer: RouterObserver<E>? = null,
 ): EventRouter<E, S, F>
 
-// A scope for a view model and its router to share: a SupervisorJob plus the main dispatcher,
-// or no dispatcher on a platform that has no main one. The router runs handlers on the dispatcher
-// of the scope it is given.
+// A scope for a view model and its router to share: a SupervisorJob plus the main dispatcher.
+// Where there is no main dispatcher (a JVM app without a module that provides one), the scope has
+// no dispatcher and handlers run on Dispatchers.Default. The router runs handlers on the
+// dispatcher of the scope it is given.
 fun routerScope(): CoroutineScope
 
 // `in E`: a strategy made for a parent type can be used by the handler of any event of that type.
@@ -232,13 +232,13 @@ fun <F : UiEffect> EventRouter<*, *, F>.collectEffects(onEffect: suspend (effect
 fun <E : UiEvent> EventRouter<E, *, *>.notifyVisibility(event: (visible: Boolean) -> E)
 ```
 
-Package `io.github.mradzinski.eventus.koin` (artifact `eventus-koin`):
+Package `io.github.mradzinski.eventus.koin` (artifact `eventus-annotations`):
 
 ```kotlin
 annotation class EventusKoinModule   // on one `expect val` of Koin's type Module
 ```
 
-Package `io.github.mradzinski.eventus.metro` (artifact `eventus-metro`):
+Package `io.github.mradzinski.eventus.metro` (artifact `eventus-annotations`):
 
 ```kotlin
 annotation class ContributesEventHandlers(val scope: KClass<*>)   // on a screen's handler interface
@@ -583,22 +583,38 @@ function, and `OnLoadMore` uses `DispatchStrategy.DropIfAlreadyRunning<OnFeedLoa
 
 ### Debouncing
 
-There is no debounce operator. Use `Latest` and a `delay` inside the handler, after the part that
-must show at once:
+There is no debounce operator. Use `Latest` and a `delay` inside the handler:
 
 ```kotlin
 override val strategy = DispatchStrategy.Latest<OnQueryChange>()
 
 override suspend fun handle(event: OnQueryChange, store: SearchStore) {
-    store.update { it.copy(query = event.query) }   // the text field shows it at once
-
     delay(300.milliseconds)                         // a newer event cancels this run here
 
     val results = products.search(event.query)
 
-    store.update { it.copy(results = results) }
+    store.update { it.copy(query = event.query, results = results) }
 }
 ```
+
+A text field holds its own text; the screen's state does not drive it. Give the field a
+`TextFieldState` and send the event handler what the user typed. Never write
+`TextField(value = state.query, onValueChange = { onEvent(…) })`.
+
+```kotlin
+val search = rememberTextFieldState()
+
+LaunchedEffect(search) {
+    snapshotFlow { search.text.toString() }
+        .drop(1)   // the text the field starts with is not something the user typed
+        .collect { onEvent(SearchEvent.OnQueryChange(it)) }
+}
+
+TextField(state = search, lineLimits = TextFieldLineLimits.SingleLine)
+```
+
+`Latest` cancels the run it replaces and starts the new one once that run has ended. Suspending work
+that can be cancelled ends at once; a blocking call holds the new run back until it returns.
 
 ## Work that keeps running
 
@@ -692,9 +708,10 @@ back.
 Use this for state that only the screen holds, and that nothing else writes.
 
 - The exception is thrown again after the state is put back, so the `ErrorHandler` still gets it.
-- The state is also put back when the run is cancelled, for example by a `Latest` strategy. The
-  router cancels the old run before it starts the new one, so on a scope that runs on one thread,
-  as `routerScope()` does, the old value is put back first and the newer value is what stays.
+- The state is also put back when the run is cancelled. When a newer event replaces the run, as a
+  `Latest` strategy does, the router cancels the replaced run and lets it end before the newer run
+  starts. So the old value is put back first and the newer value is what stays, on any scope and
+  wherever the work was running.
 - For a switch or a slider that must follow the finger, use `Latest`. With `Sequential` the second
   change does not show until the first has been saved.
 
@@ -714,7 +731,11 @@ store.updateOptimistically(
 ## Dependency injection
 
 A view model takes its handlers as a `Collection`. Give each screen a handler interface, as in
-"Adding a screen", so the view model can ask for the handlers of its own screen.
+"Adding a screen", so the view model can ask for the handlers of its own screen. Never type that
+parameter as plain `EventHandler` (`Collection<EventHandler<*, S, F>>`): it accepts the handler of any
+event, and with `eventus-ksp` it fails the build. Never write a handler class that implements
+`EventHandler` directly either: with `eventus-ksp` that fails the build too, with Koin, with Metro and
+with neither.
 
 By hand:
 
@@ -753,8 +774,7 @@ val counterModule = module {
 ```
 
 Rules for the generated module: one `@EventusKoinModule` property for each Gradle module; handler
-classes are not `private`; a handler implements its screen's handler interface, not `EventHandler`
-directly; the property is written without a body.
+classes are not `private`; the property is written without a body.
 
 With Metro and `eventus-ksp` (written for Metro 1.6.0), annotate the screen's
 handler interface with the scope of the graph that creates the view model. The processor
@@ -1051,8 +1071,12 @@ then assert on `store.current` and `store.effects.first()`.
 | `X has two handlers: A and B. An event has exactly one handler.` (build) | Two classes handle one event. | Remove one. |
 | `… is never called: … is sealed or abstract` (build) | A handler names a parent type. | Name one concrete event class. |
 | `X routes every E, but it can never handle …` (build) | A class implementing `EventRouter<E, …>` routes a type that includes events other view models handle. | Give that view model's events a sealed type of their own inside `E`, and route that type. |
-| `… implements EventHandler directly` (build) | A Koin module is requested and a handler has no screen interface. | Implement the screen's handler interface. |
-| `… implements EventHandler directly, so it is not in the Metro bindings of …` (build) | A handler written for the state and effects of an annotated handler interface does not implement it. | Implement that screen's handler interface. |
+| `X implements EventHandler directly, which does not say whose event handler it is` (build) | A handler class implements `EventHandler` itself. Reported with Koin, with Metro and with neither. | Give the screen a handler interface and implement it. |
+| `V routes E and takes the event handlers of I, and none of them handles that event.` (build) | A view model names the handler interface it takes in its constructor (`handlers: Collection<I<*>>`), and no class that implements `I` handles one of the events it routes. | Give `E` an event handler that implements `I`, or take `E` out of the type that `V` routes. |
+| `V takes its event handlers as EventHandler, which does not say whose they are` (build) | A view model's constructor takes `Collection<EventHandler<*, S, F>>` or `Set<EventHandler<…>>`. | Give the screen a handler interface and take `Collection<I<*>>`. |
+| `X would be given to more than one view model: …` (build) | A handler is under two interfaces that two view models take in their constructors. | Implement only one of them; give each screen its own event and handler. |
+| `X is under more than one handler interface that asks for Metro bindings: A and B.` (build) | Two interfaces annotated with `@ContributesEventHandlers`, one extending the other, both reach the handler. | Annotate only one of them, or implement only one of them. |
+| `X is inside the sealed event type Y but is neither sealed nor final` / `… but is not sealed` (build) | An abstract class or an open class, or an interface, sits inside a sealed event type, so the events below it cannot be listed. | Make it `sealed`. A class that is an event itself can be made final instead. |
 | `… is private, so the generated Koin module cannot create it` (build) | A handler class is private. | Make it `internal`. |
 | `… is private, so the generated Metro bindings cannot create it` or `cannot name it` (build) | A handler class or an annotated handler interface is private. | Make it `internal`. |
 | `… must be an interface that extends EventHandler` (build) | `@ContributesEventHandlers` is on something else. | Put it on the screen's handler interface. |

@@ -42,7 +42,7 @@ The examples on this page give each screen a handler interface and a name for it
 | Strategy | An event arrives while an earlier one is active | A real case |
 |---|---|---|
 | `Concurrent` (default) | Both run at once. | Typing in a text field. |
-| `Latest<T>()` | The earlier one is cancelled, and the new one runs. | A search box. |
+| `Latest<T>()` | The earlier one is cancelled, and the new one runs once it has ended. | A search box. |
 | `Sequential<T>()` | The new one waits, and they run in the order they were sent. | The plus button of a quantity. |
 | `DropIfAlreadyRunning<T>()` | The new one is ignored. | A Pay button tapped twice. |
 
@@ -69,7 +69,8 @@ Use `Concurrent` when an event does something quick and two of them cannot get i
 Most events are like this, which is why it is the default and you write nothing.
 
 **A real case:** the name field of a profile form. Every keystroke sends `OnNameChange`, and the
-handler copies the text into the state.
+handler copies the text into the form in the state, where the Save event handler will read it. The
+field itself holds the text it shows: see [debouncing](debouncing.md).
 
 ```kotlin
 class OnNameChangeHandler : ProfileHandler<OnNameChange> {
@@ -97,11 +98,9 @@ class OnQueryChangeHandler(private val products: ProductRepository) : SearchHand
     override val strategy = DispatchStrategy.Latest<OnQueryChange>()
 
     override suspend fun handle(event: OnQueryChange, store: SearchStore) {
-        store.update { it.copy(query = event.query) }
-
         val results = products.search(event.query)
 
-        store.update { it.copy(results = results) }
+        store.update { it.copy(query = event.query, results = results) }
     }
 }
 ```
@@ -115,6 +114,13 @@ class OnQueryChangeHandler(private val products: ProductRepository) : SearchHand
 Without `Latest`, both searches run, and if the one for `c` answers last, the screen shows the
 results for `c` under a box that says `ca`. To also wait until the user stops typing, see
 [debouncing](debouncing.md).
+
+The cancelled run is let to end before the new one starts, as `collectLatest` does with its previous
+block. So whatever the cancelled run does on its way out, such as taking a loading mark off in a
+`finally` or putting an [optimistic change](updating-the-state-optimistically.md) back, is done
+before the new run changes anything. Suspending work that can be cancelled ends at once, and the new
+run starts right away. Work that cannot be cancelled, such as a blocking call, holds the new run
+back until it is done, so keep the work of a `Latest` handler cancellable.
 
 ### `Sequential`: events run in the order they were sent
 
@@ -383,7 +389,7 @@ new event and the list of every active event of the screen, oldest first, and re
 |---|---|
 | `Dispatch.Run` | Runs the event now. |
 | `Dispatch.Ignore` | Does not run the event. |
-| `Dispatch.Replace(events)` | Cancels those events, then runs the new one. |
+| `Dispatch.Replace(events)` | Cancels those events, and runs the new one once they have ended. |
 | `Dispatch.WaitFor(events)` | Runs the event when those events have ended. |
 
 **A real case:** a list that loads more rows as the user scrolls, with a Refresh button. A refresh

@@ -106,15 +106,18 @@ that.
 ### An event from the main thread is handled at once
 
 When the UI sends an event from the main thread, its event handler starts before `onEvent` returns.
-That is what keeps a text field in step with its state: the event handler has written the new text
-before the field is drawn again.
+So what the event handler changes right away is in the state before the screen is drawn again, and
+a switch turns as it is tapped:
 
 ```kotlin
-TextField(
-    value = state.name,
-    onValueChange = { viewModel.onEvent(ProfileEvent.OnNameChange(it)) },
+Switch(
+    checked = state.notifications,
+    onCheckedChange = { viewModel.onEvent(SettingsEvent.OnNotificationsChange(it)) },
 )
 ```
+
+A text field is the exception: it holds its own text, and the screen sends the event handler what
+was typed. See [debouncing](debouncing.md).
 
 ### Slow work belongs in the repository
 
@@ -176,8 +179,8 @@ jvmMain.dependencies {
 }
 ```
 
-On a platform that has no main dispatcher at all, event handlers run on the thread that sends the
-event.
+Where there is no main dispatcher at all, such as a JVM app without a module that provides one, the
+scope has no dispatcher of its own and event handlers run on `Dispatchers.Default`.
 
 ---
 

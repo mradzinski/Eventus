@@ -11,17 +11,17 @@ import kotlin.test.Test
 class OnSearchChangeHandlerTest {
 
     @Test
-    fun `it shows the text at once and filters by it after the pause`() = runEventHandlerTest(
+    fun `it filters by the text after the pause and not before`() = runEventHandlerTest(
         handler = OnSearchChangeHandler(),
         initialState = TaskListUiState(),
     ) {
         dispatch(OnSearchChange(query = " dentist "))
 
-        state shouldBe TaskListUiState(query = " dentist ", appliedQuery = "")
+        state shouldBe TaskListUiState(query = "")
 
         advanceBy(SEARCH_DEBOUNCE)
 
-        state shouldBe TaskListUiState(query = " dentist ", appliedQuery = "dentist")
+        state shouldBe TaskListUiState(query = "dentist")
     }
 
     @Test
@@ -32,6 +32,6 @@ class OnSearchChangeHandlerTest {
         dispatch(OnSearchChange(query = "de"), OnSearchChange(query = "den"))
         advanceBy(SEARCH_DEBOUNCE)
 
-        states.map { it.appliedQuery } shouldContainExactly listOf("", "", "", "den")
+        states.map { it.query } shouldContainExactly listOf("", "den")
     }
 }

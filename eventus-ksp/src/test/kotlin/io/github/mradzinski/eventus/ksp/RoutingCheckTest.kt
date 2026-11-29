@@ -74,6 +74,49 @@ class RoutingCheckTest {
     }
 
     @Test
+    fun `events written as a sealed class are checked like those of a sealed interface`() {
+        val screen = """
+            package shop
+
+            import io.github.mradzinski.eventus.EventHandler
+            import io.github.mradzinski.eventus.ScreenStore
+            import io.github.mradzinski.eventus.UiEffect
+            import io.github.mradzinski.eventus.UiEvent
+            import io.github.mradzinski.eventus.UiState
+
+            sealed class CartEvent : UiEvent {
+                data object OnOpen : CartEvent()
+                data class OnRemove(val id: Long) : CartEvent()
+            }
+
+            data object CartState : UiState
+            sealed interface CartEffect : UiEffect
+            typealias CartStore = ScreenStore<CartState, CartEffect>
+
+            interface CartHandler<E : CartEvent> : EventHandler<E, CartState, CartEffect>
+
+            class OnOpenHandler : CartHandler<CartEvent.OnOpen> {
+                override val eventType = CartEvent.OnOpen::class
+                override suspend fun handle(event: CartEvent.OnOpen, store: CartStore) = Unit
+            }
+
+            class AnyCartEventHandler : CartHandler<CartEvent> {
+                override val eventType = CartEvent::class
+                override suspend fun handle(event: CartEvent, store: CartStore) = Unit
+            }
+        """.trimIndent()
+
+        val compiled = compile(screen)
+        val missing = compiled.problems.single { it.startsWith("No handler for") }
+        val neverCalled = compiled.problems.single { it.startsWith("shop.AnyCartEventHandler") }
+
+        compiled.succeeded shouldBe false
+        compiled.problems shouldHaveSize 2
+        missing shouldStartWith "No handler for shop.CartEvent.OnRemove."
+        neverCalled shouldStartWith "shop.AnyCartEventHandler is never called: shop.CartEvent is sealed"
+    }
+
+    @Test
     fun `a handler whose event is a type parameter fails the build`() {
         val handler = """
             class AnyHandler<E : ListEvent>(override val eventType: kotlin.reflect.KClass<E>) : ListHandler<E> {
@@ -142,25 +185,50 @@ class RoutingCheckTest {
     }
 
     @Test
-    fun `an abstract event class is not required to have a handler`() {
+    fun `a sealed event type with a second sealed parent that is not an event is still checked`() {
         val events = """
             import io.github.mradzinski.eventus.UiEvent
 
-            sealed interface EditorEvent : UiEvent {
-                abstract class Draft : EditorEvent
-                data object OnSave : EditorEvent
-            }
+            sealed interface Trackable
 
-            class OnSaveHandler : io.github.mradzinski.eventus.EventHandler<EditorEvent.OnSave, ListState, ListEffect> {
-                override val eventType = EditorEvent.OnSave::class
-                override suspend fun handle(event: EditorEvent.OnSave, store: ListStore) = Unit
+            sealed interface EditorEvent : UiEvent, Trackable {
+                data object OnSave : EditorEvent
             }
         """.trimIndent()
 
         val compiled = compile(listScreen, allListHandlers, events)
 
-        compiled.problems.shouldBeEmpty()
-        compiled.succeeded shouldBe true
+        compiled.problems shouldContainExactly listOf(
+            "No handler for app.EditorEvent.OnSave. Add a class that implements EventHandler for it.",
+        )
+    }
+
+    @Test
+    fun `a type inside a sealed event type that is neither sealed nor final fails the build`() {
+        val events = """
+            import io.github.mradzinski.eventus.UiEvent
+
+            sealed interface EditorEvent : UiEvent {
+                interface Field : EditorEvent
+                data class OnTitle(val title: String) : Field
+                abstract class Draft : EditorEvent
+                class OnDraftSave : Draft()
+                open class OnOpen : EditorEvent
+                class OnOpenSpecial : OnOpen()
+            }
+        """.trimIndent()
+
+        val compiled = compile(listScreen, allListHandlers, events)
+
+        val neither = "but is neither sealed nor final, so the events below it cannot be checked. Make it sealed, " +
+            "or final if it is an event itself."
+
+        compiled.problems shouldContainExactly listOf(
+            "app.EditorEvent.Draft is inside the sealed event type app.EditorEvent $neither",
+            "app.EditorEvent.Field is inside the sealed event type app.EditorEvent but is not sealed, so the " +
+                "events below it cannot be checked. Make it sealed.",
+            "app.EditorEvent.OnOpen is inside the sealed event type app.EditorEvent $neither",
+        )
     }
 
     // The compiler reports the unknown names itself; the processor must leave them to it and not fail.
@@ -206,7 +274,9 @@ class RoutingCheckTest {
             class Ping : UiEvent
             class Pong : UiEvent
 
-            class PingHandler : EventHandler<Ping, ListState, ListEffect> {
+            interface LooseHandler<E : UiEvent> : EventHandler<E, ListState, ListEffect>
+
+            class PingHandler : LooseHandler<Ping> {
                 override val eventType = Ping::class
                 override suspend fun handle(event: Ping, store: ListStore) = Unit
             }

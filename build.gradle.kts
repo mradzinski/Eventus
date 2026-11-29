@@ -71,8 +71,7 @@ subprojects {
 // the test helper.
 val publishedModules = listOf(
     ":eventus",
-    ":eventus-koin",
-    ":eventus-metro",
+    ":eventus-annotations",
     ":eventus-ksp",
     ":eventus-compose",
     ":eventus-test",

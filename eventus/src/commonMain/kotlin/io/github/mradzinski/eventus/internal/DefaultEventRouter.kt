@@ -134,11 +134,12 @@ internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
         handler: EventHandler<E, S, F>,
         active: List<UiEvent>,
     ): Dispatch? {
-        // Every exception is caught to be thrown again where it does not land in the caller of onEvent.
+        // Everything thrown is caught, an Error such as the one of TODO() too, to be thrown again where it
+        // does not land in the caller of onEvent.
         @Suppress("TooGenericExceptionCaught")
         return try {
             handler.strategy.decide(event, active)
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
             val message = "The strategy of ${handler::class.simpleName} failed for ${event::class.simpleName}"
 
             scope.launch { throw IllegalStateException(message, error) }
@@ -176,11 +177,9 @@ internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
             if (dispatch is Dispatch.Replace) named.forEach { it.replacedBy = it.replacedBy ?: number }
 
             ActiveRun(event, number).also { run ->
-                run.job = newRun(
-                    run = run,
-                    handler = handler,
-                    after = if (dispatch is Dispatch.WaitFor) named else emptyList(),
-                )
+                // It waits for the runs it was told to wait for, and for the runs it replaces to end.
+                run.waitsFor = named
+                run.job = newRun(run, handler)
 
                 active += run
 
@@ -217,17 +216,13 @@ internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
 
     /**
      * Creates the job of [run] without starting it, so that no handler code runs while the lock is
-     * held. It first waits for the runs in [after]; `join` returns however they ended.
+     * held. It first waits for the runs before it to end: see [ActiveRun.awaitEarlierRuns].
      */
-    private fun newRun(
-        run: ActiveRun<E>,
-        handler: EventHandler<E, S, F>,
-        after: List<ActiveRun<E>>,
-    ): Job {
+    private fun newRun(run: ActiveRun<E>, handler: EventHandler<E, S, F>): Job {
         val store = storeOf(run)
 
         return scope.launch(context = errorContext(run), start = CoroutineStart.LAZY) {
-            after.forEach { it.job.join() }
+            run.awaitEarlierRuns()
 
             reports?.let { reports ->
                 reports.deliver(
@@ -299,7 +294,7 @@ internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
      * An observer that throws is a mistake in the code, like a strategy that throws: it fails in the
      * scope as an uncaught error. Once the scope is cancelled the failure is dropped.
      */
-    private fun failObserver(trace: RouterTrace<E>, error: Exception) {
+    private fun failObserver(trace: RouterTrace<E>, error: Throwable) {
         scope.launch { throw IllegalStateException("The observer failed for: $trace", error) }
     }
 
@@ -313,6 +308,30 @@ internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
 
         /** The failure of this run that the error handler has handled, set before the job ends. */
         var handled: Throwable? = null
+
+        /**
+         * The runs that have to end before this one starts: those its strategy said to wait for, and
+         * those it replaces. Set under the lock, before the job exists.
+         */
+        var waitsFor: List<ActiveRun<E>> = emptyList()
+
+        /**
+         * Waits until the runs in [waitsFor] have ended, however they ended.
+         *
+         * A replaced run is cancelled, and cancelling a coroutine only asks it to stop: it still has
+         * to get to run its `finally`. Starting the newer run before that would let the older one write
+         * to the state last, so this does what `collectLatest` does with its previous block and waits.
+         *
+         * The runs are let go of first. A run that never returns, such as one that observes, would
+         * otherwise keep the run before it, which keeps the one before that.
+         */
+        suspend fun awaitEarlierRuns() {
+            val earlier = waitsFor
+
+            waitsFor = emptyList()
+
+            earlier.forEach { it.job.join() }
+        }
 
         /** The report of how this run ended, from the [cause] its job completed with. */
         fun ended(cause: Throwable?, scopeIsActive: Boolean): RouterTrace<E> = when (cause) {

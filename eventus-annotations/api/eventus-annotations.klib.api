@@ -5,7 +5,11 @@
 // - Show manifest properties: true
 // - Show declarations: true
 
-// Library unique name: <eventus-root:eventus-metro>
+// Library unique name: <eventus-root:eventus-annotations>
+open annotation class io.github.mradzinski.eventus.koin/EventusKoinModule : kotlin/Annotation { // io.github.mradzinski.eventus.koin/EventusKoinModule|null[0]
+    constructor <init>() // io.github.mradzinski.eventus.koin/EventusKoinModule.<init>|<init>(){}[0]
+}
+
 open annotation class io.github.mradzinski.eventus.metro/ContributesEventHandlers : kotlin/Annotation { // io.github.mradzinski.eventus.metro/ContributesEventHandlers|null[0]
     constructor <init>(kotlin.reflect/KClass<*>) // io.github.mradzinski.eventus.metro/ContributesEventHandlers.<init>|<init>(kotlin.reflect.KClass<*>){}[0]
 

@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
  * ```
  * class TaskListViewModel(
  *     scope: CoroutineScope = routerScope(),
- *     handlers: Collection<EventHandler<*, TaskListUiState, TaskListEffect>>,
+ *     handlers: Collection<TaskListHandler<*>>,
  * ) : ViewModel(scope),
  *     EventRouter<TaskListEvent, TaskListUiState, TaskListEffect> by EventRouter(
  *         scope = scope,

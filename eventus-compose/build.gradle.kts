@@ -125,7 +125,7 @@ tasks.matching { it.name == "processSkikoRuntimeForKWasm" }.configureEach {
 }
 
 /** The lowest share of covered lines the build accepts, in percent. The same limit as `:eventus`. */
-val minimumLineCoveragePercent = 95
+val minimumLineCoveragePercent = 97
 
 kover {
     reports {

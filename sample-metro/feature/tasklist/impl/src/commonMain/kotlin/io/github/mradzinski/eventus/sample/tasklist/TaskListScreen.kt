@@ -21,7 +21,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -42,7 +41,6 @@ import io.github.mradzinski.eventus.sample.resources.task_list_empty
 import io.github.mradzinski.eventus.sample.resources.task_list_mark_done
 import io.github.mradzinski.eventus.sample.resources.task_list_no_matches
 import io.github.mradzinski.eventus.sample.resources.task_list_refresh
-import io.github.mradzinski.eventus.sample.resources.task_list_search
 import io.github.mradzinski.eventus.sample.resources.task_list_title
 import io.github.mradzinski.eventus.sample.ui.AppTopBar
 import org.jetbrains.compose.resources.stringResource
@@ -84,27 +82,19 @@ fun TaskListScreen(
             ) {
                 RefreshIndicator(refreshing = state.refreshing)
 
-                OutlinedTextField(
-                    value = state.query,
-                    onValueChange = { onEvent(TaskListEvent.OnSearchChange(it)) },
-                    label = { Text(stringResource(Res.string.task_list_search)) },
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                )
+                SearchBox(query = state.query, onEvent = onEvent)
 
                 when (val content = state.content) {
                     is TaskListUiState.Content.Loading -> Loading()
 
                     is TaskListUiState.Content.Loaded -> {
-                        val matchingTasks = remember(content, state.appliedQuery) {
-                            content.matching(state.appliedQuery)
+                        val matchingTasks = remember(content, state.query) {
+                            content.matching(state.query)
                         }
 
                         Tasks(
                             tasks = matchingTasks,
-                            appliedQuery = state.appliedQuery,
+                            query = state.query,
                             onEvent = onEvent,
                         )
                     }
@@ -160,11 +150,11 @@ private fun Loading() {
 @Composable
 private fun Tasks(
     tasks: List<Task>,
-    appliedQuery: String,
+    query: String,
     onEvent: (TaskListEvent) -> Unit,
 ) {
     if (tasks.isEmpty()) {
-        NoTasks(appliedQuery = appliedQuery)
+        NoTasks(query = query)
 
         return
     }
@@ -186,11 +176,11 @@ private fun Tasks(
 }
 
 @Composable
-private fun NoTasks(appliedQuery: String) {
-    val message = if (appliedQuery.isBlank()) {
+private fun NoTasks(query: String) {
+    val message = if (query.isBlank()) {
         stringResource(Res.string.task_list_empty)
     } else {
-        stringResource(Res.string.task_list_no_matches, appliedQuery)
+        stringResource(Res.string.task_list_no_matches, query)
     }
 
     Box(
@@ -289,7 +279,6 @@ private fun TaskListScreenNoMatchesPreview() {
         TaskListScreen(
             state = TaskListUiState(
                 query = "taxes",
-                appliedQuery = "taxes",
                 content = TaskListUiState.Content.Loaded(tasks = emptyList()),
             ),
             onEvent = {},

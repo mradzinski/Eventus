@@ -34,7 +34,9 @@ public class EventHandlerTest<E : UiEvent, S : UiState, F : UiEffect> internal c
 ) {
 
     private val recordedStates = MutableStateFlow(emptyList<S>())
-    private var failuresWereRead = false
+
+    /** How many failures the test has read. A failure recorded after that has not been seen by it. */
+    private var failuresRead = 0
 
     init {
         // Unconfined, so each state is recorded where it is written and not when the test next lets go.
@@ -91,9 +93,12 @@ public class EventHandlerTest<E : UiEvent, S : UiState, F : UiEffect> internal c
     public val failures: List<Throwable>
         get() {
             settle()
-            failuresWereRead = true
 
-            return recorder.failures
+            val failures = recorder.failures
+
+            failuresRead = failures.size
+
+            return failures
         }
 
     /**
@@ -129,7 +134,7 @@ public class EventHandlerTest<E : UiEvent, S : UiState, F : UiEffect> internal c
 
     /** The failures the test still has to account for when it ends. */
     internal fun unreadFailures(): List<Throwable> =
-        if (failuresWereRead || failuresAreHandled) emptyList() else recorder.failures
+        if (failuresAreHandled) emptyList() else recorder.failures.drop(failuresRead)
 
     /** Runs everything that can run without moving the test's clock. */
     private fun settle() = testScope.testScheduler.runCurrent()

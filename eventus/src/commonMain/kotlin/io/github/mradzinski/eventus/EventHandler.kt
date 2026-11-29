@@ -10,10 +10,14 @@ import kotlin.reflect.KClass
  * with each call, as the [ScreenStore] of the screen, so a handler's constructor takes only what the
  * handler really depends on.
  *
+ * Each screen has a handler interface, which names the screen's types once. Every handler of the screen
+ * implements it, and the screen's view model takes the handlers of that interface:
  * ```
+ * interface TaskListHandler<E : TaskListEvent> : EventHandler<E, TaskListUiState, TaskListEffect>
+ *
  * class OnRefreshHandler(
  *     private val tasks: TaskRepository,
- * ) : EventHandler<OnRefresh, TaskListUiState, TaskListEffect> {
+ * ) : TaskListHandler<OnRefresh> {
  *
  *     override val eventType = OnRefresh::class
  *     override val strategy = DispatchStrategy.DropIfAlreadyRunning<OnRefresh>()
