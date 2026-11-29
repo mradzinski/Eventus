@@ -30,6 +30,7 @@ package "Public: io.github.mradzinski.eventus" as Public {
         state: StateFlow<S>
         effects: Flow<F>
         onEvent(event: E)
+        EventRouter<E, S, F>.updateState(transform: (S) -> S)
     }
 
     class "Top-level functions" as Functions <<functions>> {
@@ -37,24 +38,26 @@ package "Public: io.github.mradzinski.eventus" as Public {
         routerScope(): CoroutineScope
     }
 
-    interface "EventHandler<E, S, F>" as EventHandler {
+    interface "EventHandler<E : RE, RE, S, F>" as EventHandler {
         eventType: KClass<E>
         strategy: DispatchStrategy<E>
-        {abstract} suspend handle(event: E, store: ScreenStore<S, F>)
+        {abstract} suspend handle(event: E, state: UiStateStore~<S>, forwarder: EventForwarder<RE, F>)
     }
 
-    class "ScreenStore<S, F>" as ScreenStore {
-        state: StateFlow<S>
+    class "UiStateStore<S>" as UiStateStore {
+        flow: StateFlow<S>
         current: S
-        effects: Flow<F>
         update(transform: (S) -> S)
         suspend updateOptimistically(stateUpdate, stateIfFailed, work)
+    }
+
+    interface "EventForwarder<E, F>" as EventForwarder {
         emit(effect: F)
-        dispatch(event: UiEvent): Job
+        dispatch(event: E): Job
     }
 
     interface "ErrorHandler<E, S, F>" as ErrorHandler <<fun interface>> {
-        suspend handle(event: E, error: Throwable, store: ScreenStore<S, F>)
+        suspend handle(event: E, error: Throwable, state: UiStateStore~<S>, forwarder: EventForwarder<E, F>)
     }
 
     interface "DispatchStrategy<E>" as DispatchStrategy <<fun interface>> {
@@ -103,7 +106,9 @@ package "Internal: io.github.mradzinski.eventus.internal" as Internal {
         - lock: SynchronizedObject
         - version: Int
         onEvent(event: E)
+        updateState(transform: (S) -> S)
         - handlerFor(event: E)
+        - forwarderOf(run): EventForwarder<E, F>
         - decide(event, handler, active): Dispatch?
         - carryOut(event, handler, dispatch, version): Boolean
         - end(run, cause)
@@ -128,12 +133,26 @@ package "Internal: io.github.mradzinski.eventus.internal" as Internal {
         queue(trace): batch
         deliver(batch)
     }
+
+    class "Effects<F>" as Effects {
+        flow: Flow<F>
+        emit(effect: F)
+    }
+
+    class "RouterForwarder<E, F>" as RouterForwarder {
+        emit(effect: F)
+        dispatch(event: E): Job
+    }
 }
 
 EventRouter <|.. DefaultEventRouter
 Functions ..> DefaultEventRouter : creates
 
-ScreenStore --* DefaultEventRouter : creates and owns
+UiStateStore --* DefaultEventRouter : creates and owns
+EventForwarder <|.. RouterForwarder
+DefaultEventRouter *-- Effects : keeps for the UI
+DefaultEventRouter ..> RouterForwarder : hands to its handlers
+RouterForwarder --> Effects : emits into
 EventHandler --o DefaultEventRouter : one for each event class
 ErrorHandler --o DefaultEventRouter : optional
 RouterObserver --o ReportQueue : delivers in order to
@@ -142,7 +161,8 @@ DefaultEventRouter *-- ActiveRun : one for each active event
 DefaultEventRouter ..> Snapshot : asks a strategy with
 DefaultEventRouter *-right- ReportQueue : only with an observer
 
-EventHandler .up.> ScreenStore : reads and changes
+EventHandler .up.> UiStateStore : reads and changes
+EventHandler .up.> EventForwarder : sends out through
 DispatchStrategy <-- EventHandler : chooses
 Dispatch <.. DispatchStrategy : answers
 RouterTrace <.. RouterObserver : receives

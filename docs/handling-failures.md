@@ -7,9 +7,13 @@ to turn it into a message:
 > **Do:** let the failure through.
 >
 > ```kotlin
-> override suspend fun handle(event: OnSaveClick, store: CounterStore) {
->     counters.save(store.current.count)
->     store.emit(CounterEffect.Saved)
+> override suspend fun handle(
+>     event: OnSaveClick,
+>     state: UiStateStore<CounterUiState>,
+>     forwarder: EventForwarder<CounterEvent, CounterEffect>,
+> ) {
+>     counters.save(state.current.count)
+>     forwarder.emit(CounterEffect.Saved)
 > }
 > ```
 
@@ -18,12 +22,16 @@ to turn it into a message:
 > the same lines, and one that forgets them fails in silence.
 >
 > ```kotlin
-> override suspend fun handle(event: OnSaveClick, store: CounterStore) {
+> override suspend fun handle(
+>     event: OnSaveClick,
+>     state: UiStateStore<CounterUiState>,
+>     forwarder: EventForwarder<CounterEvent, CounterEffect>,
+> ) {
 >     try {
->         counters.save(store.current.count)
->         store.emit(CounterEffect.Saved)
+>         counters.save(state.current.count)
+>         forwarder.emit(CounterEffect.Saved)
 >     } catch (error: OfflineException) {
->         store.emit(CounterEffect.ShowFailure(FailureReason.Offline))
+>         forwarder.emit(CounterEffect.ShowFailure(FailureReason.Offline))
 >     }
 > }
 > ```
@@ -31,8 +39,8 @@ to turn it into a message:
 Catch a failure only to recover from it, for example to try another source or to
 [dispatch another event](dispatching-an-event-from-a-handler.md).
 
-The router gives every failure to the screen's `ErrorHandler`, with the event that was being handled
-and the screen's store. Write one per screen, as a class of its own:
+The router gives every failure to the screen's `ErrorHandler`, with the event that was being handled,
+the screen's state store and a forwarder. Write one per screen, as a class of its own:
 
 ```kotlin
 class CounterErrorHandler(
@@ -42,11 +50,12 @@ class CounterErrorHandler(
     override suspend fun handle(
         event: CounterEvent,
         error: Throwable,
-        store: ScreenStore<CounterUiState, CounterEffect>,
+        state: UiStateStore<CounterUiState>,
+        forwarder: EventForwarder<CounterEvent, CounterEffect>,
     ) {
         logger.warn("$event failed", error)
 
-        store.emit(CounterEffect.ShowFailure(error.toFailureReason()))
+        forwarder.emit(CounterEffect.ShowFailure(error.toFailureReason()))
     }
 }
 ```
@@ -69,9 +78,9 @@ class CounterViewModel(
 ```
 
 Like an event handler, an error handler takes what it depends on in its constructor, holds nothing
-about the screen, and has a test of its own: inside a coroutine test, create a store, call `handle`
-and look at the store. The
-effect the error handler emits reaches the UI like any other. For handling short enough not to need
+about the screen, and has a test of its own: give it to `runEventHandlerTest` as `errorHandler`, with
+an event handler that fails, and look at the state and the effects, as [testing](testing.md) shows.
+The effect the error handler emits reaches the UI like any other. For handling short enough not to need
 a class, a lambda works in its place, as in the quick start.
 
 - **Turn the exception into your own type there**, such as a `FailureReason` enum, and let the UI

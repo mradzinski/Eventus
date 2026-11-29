@@ -1,33 +1,49 @@
 package io.github.mradzinski.eventus.sample.tasklist
 
-import app.cash.turbine.test
+import io.github.mradzinski.eventus.EventForwarder
+import io.github.mradzinski.eventus.UiStateStore
 import io.github.mradzinski.eventus.sample.domain.OfflineException
+import io.github.mradzinski.eventus.sample.tasklist.TaskListEvent.OnRefresh
 import io.github.mradzinski.eventus.sample.ui.FailureReason
+import io.github.mradzinski.eventus.test.runEventHandlerTest
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
-import kotlinx.coroutines.test.runTest
 
 class TaskListErrorHandlerTest {
 
-    private val store = TaskListStore(TaskListUiState())
-    private val errorHandler = TaskListErrorHandler()
-
     @Test
-    fun `it tells the user why and leaves the state alone`() = runTest {
-        errorHandler.handle(TaskListEvent.OnRefresh, OfflineException(), store)
+    fun `it tells the user why and leaves the state alone`() = runEventHandlerTest(
+        handler = FailingHandler(OfflineException()),
+        initialState = TaskListUiState(),
+        errorHandler = TaskListErrorHandler(),
+    ) {
+        dispatch(OnRefresh)
 
-        store.current shouldBe TaskListUiState()
-        store.effects.test {
-            awaitItem() shouldBe TaskListEffect.ShowFailure(FailureReason.Offline)
-        }
+        state shouldBe TaskListUiState()
+        effects shouldContainExactly listOf(TaskListEffect.ShowFailure(FailureReason.Offline))
     }
 
     @Test
-    fun `an error it does not know becomes an unknown failure`() = runTest {
-        errorHandler.handle(TaskListEvent.OnRefresh, IllegalStateException("boom"), store)
+    fun `an error it does not know becomes an unknown failure`() = runEventHandlerTest(
+        handler = FailingHandler(IllegalStateException("boom")),
+        initialState = TaskListUiState(),
+        errorHandler = TaskListErrorHandler(),
+    ) {
+        dispatch(OnRefresh)
 
-        store.effects.test {
-            awaitItem() shouldBe TaskListEffect.ShowFailure(FailureReason.Unknown)
-        }
+        effects shouldContainExactly listOf(TaskListEffect.ShowFailure(FailureReason.Unknown))
+    }
+
+    /** An event handler that only fails, so the test is about what the error handler does with the failure. */
+    private class FailingHandler(private val error: Throwable) : TaskListHandler<OnRefresh> {
+
+        override val eventType = OnRefresh::class
+
+        override suspend fun handle(
+            event: OnRefresh,
+            state: UiStateStore<TaskListUiState>,
+            forwarder: EventForwarder<TaskListEvent, TaskListEffect>,
+        ): Unit = throw error
     }
 }

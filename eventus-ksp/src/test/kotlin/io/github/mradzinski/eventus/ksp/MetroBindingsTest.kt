@@ -216,13 +216,14 @@ class MetroBindingsTest {
             }
 
             $METRO_REQUEST(EditorScope::class)
-            interface EditorHandler : EventHandler<EditorEvent.OnStart, EditorState, EditorEffect>
+            interface EditorHandler : EventHandler<EditorEvent.OnStart, EditorEvent, EditorState, EditorEffect>
 
             class OnStartHandler : EditorHandler {
                 override val eventType = EditorEvent.OnStart::class
                 override suspend fun handle(
                     event: EditorEvent.OnStart,
-                    store: io.github.mradzinski.eventus.ScreenStore<EditorState, EditorEffect>,
+                    state: io.github.mradzinski.eventus.UiStateStore<EditorState>,
+                    forwarder: io.github.mradzinski.eventus.EventForwarder<EditorEvent, EditorEffect>,
                 ) = Unit
             }
         """.trimIndent()
@@ -246,11 +247,16 @@ class MetroBindingsTest {
 
             import app.ListEvent
             import app.ListHandler
+            import app.ListForwarder
             import app.ListStore
 
             class OnStartHandler : ListHandler<ListEvent.Row.Click> {
                 override val eventType = ListEvent.Row.Click::class
-                override suspend fun handle(event: ListEvent.Row.Click, store: ListStore) = Unit
+                override suspend fun handle(
+                    event: ListEvent.Row.Click,
+                    state: ListStore,
+                    forwarder: ListForwarder,
+                ) = Unit
             }
         """.trimIndent()
 

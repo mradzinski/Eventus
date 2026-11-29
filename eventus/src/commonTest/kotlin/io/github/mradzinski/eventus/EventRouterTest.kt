@@ -49,6 +49,6 @@ class EventRouterTest {
             scope = scope,
             initialState = TestState(),
             handlers = handlers,
-            errorHandler = { _, error, store -> store.emit(Failed(error.message)) },
+            errorHandler = { _, error, _, forwarder -> forwarder.emit(Failed(error.message)) },
         )
 }

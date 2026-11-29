@@ -1,25 +1,40 @@
 package io.github.mradzinski.eventus.sample.taskeditor
 
-import app.cash.turbine.test
+import io.github.mradzinski.eventus.EventForwarder
+import io.github.mradzinski.eventus.UiStateStore
 import io.github.mradzinski.eventus.sample.domain.OfflineException
+import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorEvent.OnSaveClick
 import io.github.mradzinski.eventus.sample.ui.FailureReason
+import io.github.mradzinski.eventus.test.runEventHandlerTest
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
-import kotlinx.coroutines.test.runTest
 
 class TaskEditorErrorHandlerTest {
 
     private val form = TaskEditorUiState.Editing(taskId = 1L, title = "Dentist")
-    private val store = TaskEditorStore(form)
-    private val errorHandler = TaskEditorErrorHandler()
 
     @Test
-    fun `it tells the user why and leaves the form as it is`() = runTest {
-        errorHandler.handle(TaskEditorEvent.OnSaveClick, OfflineException(), store)
+    fun `it tells the user why and leaves the form as it is`() = runEventHandlerTest(
+        handler = FailingHandler(OfflineException()),
+        initialState = form,
+        errorHandler = TaskEditorErrorHandler(),
+    ) {
+        dispatch(OnSaveClick)
 
-        store.current shouldBe form
-        store.effects.test {
-            awaitItem() shouldBe TaskEditorEffect.ShowFailure(FailureReason.Offline)
-        }
+        state shouldBe form
+        effects shouldContainExactly listOf(TaskEditorEffect.ShowFailure(FailureReason.Offline))
+    }
+
+    /** An event handler that only fails, so the test is about what the error handler does with the failure. */
+    private class FailingHandler(private val error: Throwable) : TaskEditorHandler<OnSaveClick> {
+
+        override val eventType = OnSaveClick::class
+
+        override suspend fun handle(
+            event: OnSaveClick,
+            state: UiStateStore<TaskEditorUiState>,
+            forwarder: EventForwarder<TaskEditorEvent, TaskEditorEffect>,
+        ): Unit = throw error
     }
 }

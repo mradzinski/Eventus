@@ -15,7 +15,7 @@ A warning under a field must still be there when the screen is drawn again, so i
 > **Do:** put the warning in the state.
 >
 > ```kotlin
-> store.update { it.copy(titleMissing = true) }
+> state.update { it.copy(titleMissing = true) }
 > ```
 
 > [!CAUTION]
@@ -23,7 +23,7 @@ A warning under a field must still be there when the screen is drawn again, so i
 > field is still empty.
 >
 > ```kotlin
-> store.emit(TaskEditorEffect.ShowTitleMissing)
+> forwarder.emit(TaskEditorEffect.ShowTitleMissing)
 > ```
 
 The router delivers effects in order, once, to one collector. The router keeps an effect emitted

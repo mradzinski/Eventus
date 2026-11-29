@@ -1,7 +1,6 @@
 package io.github.mradzinski.eventus.sample.app
 
 import io.github.mradzinski.eventus.EventHandler
-import io.github.mradzinski.eventus.ScreenStore
 import io.github.mradzinski.eventus.UiEffect
 import io.github.mradzinski.eventus.UiEvent
 import io.github.mradzinski.eventus.UiState
@@ -25,6 +24,4 @@ internal data class AppUiState(val offline: Boolean = false) : UiState
 /** The bar has nothing to do once and forget, so it has no effects. A router still needs the type. */
 internal sealed interface AppEffect : UiEffect
 
-internal interface AppHandler<E : AppEvent> : EventHandler<E, AppUiState, AppEffect>
-
-internal typealias AppStore = ScreenStore<AppUiState, AppEffect>
+internal interface AppHandler<E : AppEvent> : EventHandler<E, AppEvent, AppUiState, AppEffect>

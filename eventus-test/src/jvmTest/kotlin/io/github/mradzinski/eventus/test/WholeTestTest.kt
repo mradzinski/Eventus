@@ -84,7 +84,11 @@ class WholeTestTest {
         override val eventType = TestEvent.OnSaveClick::class
         override val strategy = DispatchStrategy<TestEvent.OnSaveClick> { _, _ -> error("bad strategy") }
 
-        override suspend fun handle(event: TestEvent.OnSaveClick, store: TestStore) = Unit
+        override suspend fun handle(
+            event: TestEvent.OnSaveClick,
+            state: TestStore,
+            forwarder: TestForwarder,
+        ) = Unit
     }
 
     private companion object {

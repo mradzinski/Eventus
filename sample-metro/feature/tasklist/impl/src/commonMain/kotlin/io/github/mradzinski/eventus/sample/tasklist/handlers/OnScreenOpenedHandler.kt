@@ -1,10 +1,14 @@
 package io.github.mradzinski.eventus.sample.tasklist.handlers
 
 import io.github.mradzinski.eventus.DispatchStrategy
+import io.github.mradzinski.eventus.EventForwarder
+import io.github.mradzinski.eventus.UiStateStore
 import io.github.mradzinski.eventus.sample.domain.TaskRepository
+import io.github.mradzinski.eventus.sample.tasklist.TaskListEffect
+import io.github.mradzinski.eventus.sample.tasklist.TaskListEvent
 import io.github.mradzinski.eventus.sample.tasklist.TaskListEvent.OnScreenOpened
 import io.github.mradzinski.eventus.sample.tasklist.TaskListHandler
-import io.github.mradzinski.eventus.sample.tasklist.TaskListStore
+import io.github.mradzinski.eventus.sample.tasklist.TaskListUiState
 import io.github.mradzinski.eventus.sample.tasklist.TaskListUiState.Content
 
 /**
@@ -16,11 +20,15 @@ class OnScreenOpenedHandler(private val tasks: TaskRepository) : TaskListHandler
     override val eventType = OnScreenOpened::class
     override val strategy = DispatchStrategy.Latest<OnScreenOpened>()
 
-    override suspend fun handle(event: OnScreenOpened, store: TaskListStore) {
+    override suspend fun handle(
+        event: OnScreenOpened,
+        state: UiStateStore<TaskListUiState>,
+        forwarder: EventForwarder<TaskListEvent, TaskListEffect>,
+    ) {
         tasks
             .observeTasks()
             .collect { loaded ->
-                store.update { it.copy(content = Content.Loaded(loaded)) }
+                state.update { it.copy(content = Content.Loaded(loaded)) }
             }
     }
 }

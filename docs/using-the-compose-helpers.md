@@ -103,10 +103,14 @@ Use one event type that carries the visibility, and handle it with the `Latest` 
 event handler starts the work when the screen is visible and returns at once when it is not:
 
 ```kotlin
-override suspend fun handle(event: OnVisibilityChange, store: ScreenStore<ChatUiState, ChatEffect>) {
+override suspend fun handle(
+    event: OnVisibilityChange,
+    state: UiStateStore<ChatUiState>,
+    forwarder: EventForwarder<ChatEvent, ChatEffect>,
+) {
     if (!event.visible) return   // the run that was reading the socket is already cancelled
 
-    socket.messages().collect { message -> store.update { it.copy(messages = it.messages + message) } }
+    socket.messages().collect { message -> state.update { it.copy(messages = it.messages + message) } }
 }
 ```
 

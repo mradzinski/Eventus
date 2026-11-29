@@ -12,7 +12,7 @@ class DirectHandlerTest {
 
     private val startDirectly = allListHandlers.replace(
         "class OnStartHandler : ListHandler<ListEvent.OnStart>",
-        "class OnStartHandler : $EVENT_HANDLER<ListEvent.OnStart, ListState, ListEffect>",
+        "class OnStartHandler : $EVENT_HANDLER<ListEvent.OnStart, ListEvent, ListState, ListEffect>",
     )
 
     private val startReported = listOf(implementsDirectly(handler = "app.OnStartHandler"))
@@ -38,11 +38,12 @@ class DirectHandlerTest {
 
             data object OnOther : io.github.mradzinski.eventus.UiEvent
 
-            class OnOtherHandler : $EVENT_HANDLER<OnOther, OtherState, ListEffect> {
+            class OnOtherHandler : $EVENT_HANDLER<OnOther, OnOther, OtherState, ListEffect> {
                 override val eventType = OnOther::class
                 override suspend fun handle(
                     event: OnOther,
-                    store: io.github.mradzinski.eventus.ScreenStore<OtherState, ListEffect>,
+                    state: io.github.mradzinski.eventus.UiStateStore<OtherState>,
+                    forwarder: io.github.mradzinski.eventus.EventForwarder<OnOther, ListEffect>,
                 ) = Unit
             }
         """.trimIndent()
@@ -56,7 +57,7 @@ class DirectHandlerTest {
     fun `two event handlers that implement EventHandler directly are reported in name order`() {
         val handlers = startDirectly.replace(
             "class RowClickHandler : ListHandler<ListEvent.Row.Click>",
-            "class RowClickHandler : $EVENT_HANDLER<ListEvent.Row.Click, ListState, ListEffect>",
+            "class RowClickHandler : $EVENT_HANDLER<ListEvent.Row.Click, ListEvent, ListState, ListEffect>",
         )
 
         val expected = listOf(
@@ -74,7 +75,7 @@ class DirectHandlerTest {
         val handlers = allListHandlers.replace(
             "class OnStartHandler : ListHandler<ListEvent.OnStart>",
             "class OnStartHandler : Base<ListEvent.OnStart>()",
-        ) + "\n\nabstract class Base<E : ListEvent> : $EVENT_HANDLER<E, ListState, ListEffect>"
+        ) + "\n\nabstract class Base<E : ListEvent> : $EVENT_HANDLER<E, ListEvent, ListState, ListEffect>"
 
         val reported = problemsInEverySetup(handlers)
 

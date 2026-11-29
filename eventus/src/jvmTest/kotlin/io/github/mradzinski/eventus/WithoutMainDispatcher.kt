@@ -33,11 +33,16 @@ fun main() {
     exitProcess(if (ran) 0 else 1)
 }
 
-private class CountsDownHandler(private val handled: CountDownLatch) : EventHandler<Tick, TestState, TestEffect> {
+private class CountsDownHandler(private val handled: CountDownLatch) :
+    EventHandler<Tick, TestEvent, TestState, TestEffect> {
 
     override val eventType = Tick::class
 
-    override suspend fun handle(event: Tick, store: TestStore) {
+    override suspend fun handle(
+        event: Tick,
+        state: TestStore,
+        forwarder: TestForwarder,
+    ) {
         println("ran on ${Thread.currentThread().name}")
         handled.countDown()
     }

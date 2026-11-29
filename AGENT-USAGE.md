@@ -14,8 +14,9 @@ name of the library is in this file. If you are about to use one that is not, it
 
 A router for the events of one screen, for apps that use Model-View-ViewModel (MVVM). The UI calls
 `onEvent(event)`. The router runs the one event handler, an `EventHandler` class, registered for
-that event's class. The handler changes the screen's state or emits an effect through a
-`ScreenStore`. The UI reads `state` (a `StateFlow`) and `effects` (a `Flow`).
+that event's class. The handler changes the screen's state through a `UiStateStore`, and emits an
+effect or dispatches another event through an `EventForwarder`. The UI reads `state` (a `StateFlow`)
+and `effects` (a `Flow`).
 
 It is not an event bus, a navigation library, a dependency-injection library or a base `ViewModel`
 class.
@@ -80,15 +81,19 @@ Follow every one. Each is a way real code breaks.
    event by its exact class. A handler for a sealed or abstract parent is never called, and a sealed
    parent nested in the event type needs no handler: only concrete event classes do.
 3. **A handler holds no state of the screen.** Its constructor takes only real dependencies, such
-   as a repository. It reads and writes the screen through the `store` parameter of `handle`.
-4. **The state is immutable.** Change it with `store.update { it.copy(...) }`. A state mutated in
+   as a repository. It reads and changes the screen's state through the `state` parameter of
+   `handle`, and emits effects and dispatches events through the `forwarder` parameter.
+4. **The state is immutable.** Change it with `state.update { it.copy(...) }`. A state mutated in
    place equals the old one, so it is never emitted.
 5. **Handlers throw.** Do not catch an exception to turn it into a message. Let it reach the
    screen's `ErrorHandler`. Never catch `CancellationException` without rethrowing it. A cancelled
    run is never passed to the `ErrorHandler`.
 6. **The view model has no logic and no base class from Eventus.** It implements `EventRouter` by
-   delegation. The one thing its body may do is send the screen's opening event from `init`.
-7. **The UI never gets the `ScreenStore`.** The UI uses `state`, `effects` and `onEvent` only.
+   delegation. The one thing its body may do is send the screen's opening event from `init`. The
+   exception is a view model that predates Eventus and is being moved over: see "Migrating a view
+   model gradually".
+7. **The UI never gets the `UiStateStore` or the `EventForwarder`.** The UI uses `state`, `effects`
+   and `onEvent` only.
 8. **Collect `effects` in one place.** Each effect goes to one collector. A second collector takes
    effects away from the first.
 9. **Every strategy other than `Concurrent` names a type in angle brackets where it is created**,
@@ -110,36 +115,56 @@ interface UiState
 interface UiEvent
 interface UiEffect
 
-interface EventHandler<E : UiEvent, S : UiState, F : UiEffect> {
+// E: the one event this handler handles. RE: the event type its router routes, which E is one of.
+// A screen's handler interface fills in RE, S and F once; see "Adding a screen".
+interface EventHandler<E : RE, RE : UiEvent, S : UiState, F : UiEffect> {
     val eventType: KClass<E>
     val strategy: DispatchStrategy<E> get() = DispatchStrategy.Concurrent
-    suspend fun handle(event: E, store: ScreenStore<S, F>)
+    suspend fun handle(
+        event: E,
+        state: UiStateStore<S>,
+        forwarder: EventForwarder<RE, F>,
+    )
 }
 
-class ScreenStore<S : UiState, F : UiEffect>(initialState: S) {
-    val state: StateFlow<S>
+// The state of one screen. Only a router creates one: it has no public constructor.
+class UiStateStore<S : UiState> {
+    val flow: StateFlow<S>
     val current: S
-    val effects: Flow<F>
     fun update(transform: (S) -> S)
-    fun emit(effect: F)
-    fun dispatch(event: UiEvent): Job
     suspend fun <T> updateOptimistically(stateUpdate: (S) -> S, stateIfFailed: (S) -> S, work: suspend () -> T): T
 }
 
+// What a handler sends out with. Only a router creates one.
+interface EventForwarder<in E : UiEvent, in F : UiEffect> {
+    fun emit(effect: F)
+    fun dispatch(event: E): Job   // throws IllegalStateException if the event has no handler
+}
+
 fun interface ErrorHandler<E : UiEvent, S : UiState, F : UiEffect> {
-    suspend fun handle(event: E, error: Throwable, store: ScreenStore<S, F>)
+    suspend fun handle(
+        event: E,
+        error: Throwable,
+        state: UiStateStore<S>,
+        forwarder: EventForwarder<E, F>,
+    )
 }
 
 interface EventRouter<E : UiEvent, S : UiState, F : UiEffect> {
     val state: StateFlow<S>
     val effects: Flow<F>
     fun onEvent(event: E)   // throws IllegalStateException if the event has no handler
+
+    // Callable only inside the class that implements EventRouter, as `updateState { it.copy(...) }`.
+    // For a view model that is being moved to Eventus one function at a time; see "Migrating a
+    // view model gradually".
+    fun EventRouter<E, S, F>.updateState(transform: (S) -> S)
 }
 
 fun <E : UiEvent, S : UiState, F : UiEffect> EventRouter(
     scope: CoroutineScope,
     initialState: S,
-    handlers: Collection<EventHandler<*, S, F>>,
+    handlers: Collection<EventHandler<*, E, S, F>>,   // only handlers whose RE is E
     errorHandler: ErrorHandler<E, S, F>? = null,
     observer: RouterObserver<E>? = null,
 ): EventRouter<E, S, F>
@@ -257,18 +282,18 @@ Package `io.github.mradzinski.eventus.test` (artifact `eventus-test`, from `1.0.
 ```kotlin
 // Runs event handlers through a real router inside runTest. Return its result from the test function.
 fun <E : UiEvent, S : UiState, F : UiEffect> runEventHandlerTest(
-    handler: EventHandler<E, S, F>,
+    handler: EventHandler<*, E, S, F>,         // E is the event type of the screen
     initialState: S,
-    errorHandler: ErrorHandler<in E, S, F>? = null,
+    errorHandler: ErrorHandler<E, S, F>? = null,
     timeout: Duration = 10.seconds,            // real time, not the test's clock
     test: suspend EventHandlerTest<E, S, F>.() -> Unit,
 ): TestResult
 
-// The same for several handlers; `dispatch` then accepts the events of all of them.
+// The same for several handlers of one screen.
 fun <E : UiEvent, S : UiState, F : UiEffect> runEventHandlerTest(
-    handlers: Collection<EventHandler<out E, S, F>>,
+    handlers: Collection<EventHandler<*, E, S, F>>,
     initialState: S,
-    errorHandler: ErrorHandler<in E, S, F>? = null,
+    errorHandler: ErrorHandler<E, S, F>? = null,
     timeout: Duration = 10.seconds,
     test: suspend EventHandlerTest<E, S, F>.() -> Unit,
 ): TestResult
@@ -297,9 +322,10 @@ and so is `CounterScreen` in the UI block; with those in place, both blocks comp
 import androidx.lifecycle.ViewModel
 import io.github.mradzinski.eventus.DispatchStrategy
 import io.github.mradzinski.eventus.ErrorHandler
+import io.github.mradzinski.eventus.EventForwarder
 import io.github.mradzinski.eventus.EventHandler
 import io.github.mradzinski.eventus.EventRouter
-import io.github.mradzinski.eventus.ScreenStore
+import io.github.mradzinski.eventus.UiStateStore
 import io.github.mradzinski.eventus.UiEffect
 import io.github.mradzinski.eventus.UiEvent
 import io.github.mradzinski.eventus.UiState
@@ -324,19 +350,22 @@ sealed interface CounterEffect : UiEffect {
 // What went wrong, as a type of the app's own. Never send an exception or its message to the UI.
 enum class FailureReason { Offline, Unknown }
 
-// 2. One handler interface and one store name for the screen. They keep signatures short, and the
-//    handler interface is what dependency injection asks for.
-interface CounterHandler<E : CounterEvent> : EventHandler<E, CounterUiState, CounterEffect>
-
-typealias CounterStore = ScreenStore<CounterUiState, CounterEffect>
+// 2. One handler interface for the screen. It names the screen's types once, and it is what
+//    dependency injection asks for.
+interface CounterHandler<E : CounterEvent> :
+    EventHandler<E, CounterEvent, CounterUiState, CounterEffect>
 
 // 3. One handler class for each event.
 class OnIncrementClickHandler : CounterHandler<CounterEvent.OnIncrementClick> {
 
     override val eventType = CounterEvent.OnIncrementClick::class
 
-    override suspend fun handle(event: CounterEvent.OnIncrementClick, store: CounterStore) {
-        store.update { it.copy(count = it.count + 1) }
+    override suspend fun handle(
+        event: CounterEvent.OnIncrementClick,
+        state: UiStateStore<CounterUiState>,
+        forwarder: EventForwarder<CounterEvent, CounterEffect>,
+    ) {
+        state.update { it.copy(count = it.count + 1) }
     }
 }
 
@@ -347,14 +376,18 @@ class OnSaveClickHandler(private val counters: CounterRepository) : CounterHandl
     // A second tap on Save is ignored while a save is running.
     override val strategy = DispatchStrategy.DropIfAlreadyRunning<CounterEvent.OnSaveClick>()
 
-    override suspend fun handle(event: CounterEvent.OnSaveClick, store: CounterStore) {
-        store.update { it.copy(saving = true) }
+    override suspend fun handle(
+        event: CounterEvent.OnSaveClick,
+        state: UiStateStore<CounterUiState>,
+        forwarder: EventForwarder<CounterEvent, CounterEffect>,
+    ) {
+        state.update { it.copy(saving = true) }
 
         try {
-            counters.save(store.current.count)   // throws when it fails
-            store.emit(CounterEffect.Saved)
+            counters.save(state.current.count)   // throws when it fails
+            forwarder.emit(CounterEffect.Saved)
         } finally {
-            store.update { it.copy(saving = false) }
+            state.update { it.copy(saving = false) }
         }
     }
 }
@@ -363,10 +396,15 @@ class OnSaveClickHandler(private val counters: CounterRepository) : CounterHandl
 //    one place that turns an exception into something the UI can show.
 class CounterErrorHandler : ErrorHandler<CounterEvent, CounterUiState, CounterEffect> {
 
-    override suspend fun handle(event: CounterEvent, error: Throwable, store: CounterStore) {
+    override suspend fun handle(
+        event: CounterEvent,
+        error: Throwable,
+        state: UiStateStore<CounterUiState>,
+        forwarder: EventForwarder<CounterEvent, CounterEffect>,
+    ) {
         val reason = if (error is OfflineException) FailureReason.Offline else FailureReason.Unknown
 
-        store.emit(CounterEffect.ShowFailure(reason))
+        forwarder.emit(CounterEffect.ShowFailure(reason))
     }
 }
 
@@ -426,11 +464,11 @@ you, and effects wait while the screen is stopped.
 Facts about failures:
 
 - A handler's `finally` runs before the `ErrorHandler`, so the `ErrorHandler` sees the state that
-  `finally` left. `store.update` and `store.emit` are safe to call in a `finally`, also when the run
+  `finally` left. `state.update` and `forwarder.emit` are safe to call in a `finally`, also when the run
   was cancelled.
 - The `ErrorHandler` receives the event that failed. Use it when one event needs different handling.
   A failure that must stay on screen is written to the state, not emitted.
-- The store keeps every emitted effect until a collector takes it. Nothing is dropped, and nothing
+- The router keeps every emitted effect until a collector takes it. Nothing is dropped, and nothing
   is replayed to a second collector.
 
 ## Adding an event to an existing screen
@@ -457,7 +495,8 @@ sealed interface TasksEvent : UiEvent {
     sealed interface Editor : TasksEvent { data object OnSaveClick : Editor }
 }
 
-interface TaskListHandler<E : TasksEvent.List> : EventHandler<E, TaskListUiState, TaskListEffect>
+interface TaskListHandler<E : TasksEvent.List> :
+    EventHandler<E, TasksEvent.List, TaskListUiState, TaskListEffect>
 // TaskListViewModel is an EventRouter<TasksEvent.List, TaskListUiState, TaskListEffect>
 ```
 
@@ -539,12 +578,16 @@ state and reads the other's from it, so the search always uses the newest of bot
 // In OnFilterChangeHandler. OnQueryChangeHandler is the mirror image.
 override val strategy = latestCriteria
 
-override suspend fun handle(event: OnFilterChange, store: SearchStore) {
-    store.update { it.copy(filter = event.filter) }
+override suspend fun handle(
+    event: OnFilterChange,
+    state: UiStateStore<SearchUiState>,
+    forwarder: EventForwarder<SearchEvent, SearchEffect>,
+) {
+    state.update { it.copy(filter = event.filter) }
 
-    val results = products.search(query = store.current.query, filter = event.filter)
+    val results = products.search(query = state.current.query, filter = event.filter)
 
-    store.update { it.copy(results = results) }
+    state.update { it.copy(results = results) }
 }
 ```
 
@@ -588,12 +631,16 @@ There is no debounce operator. Use `Latest` and a `delay` inside the handler:
 ```kotlin
 override val strategy = DispatchStrategy.Latest<OnQueryChange>()
 
-override suspend fun handle(event: OnQueryChange, store: SearchStore) {
+override suspend fun handle(
+    event: OnQueryChange,
+    state: UiStateStore<SearchUiState>,
+    forwarder: EventForwarder<SearchEvent, SearchEffect>,
+) {
     delay(300.milliseconds)                         // a newer event cancels this run here
 
     val results = products.search(event.query)
 
-    store.update { it.copy(query = event.query, results = results) }
+    state.update { it.copy(query = event.query, results = results) }
 }
 ```
 
@@ -628,9 +675,13 @@ class OnScreenOpenedHandler(private val tasks: TaskRepository) : TaskListHandler
     override val eventType = OnScreenOpened::class
     override val strategy = DispatchStrategy.Latest<OnScreenOpened>()   // sent again, it starts over
 
-    override suspend fun handle(event: OnScreenOpened, store: TaskListStore) {
+    override suspend fun handle(
+        event: OnScreenOpened,
+        state: UiStateStore<TaskListUiState>,
+        forwarder: EventForwarder<TaskListEvent, TaskListEffect>,
+    ) {
         tasks.observeTasks().collect { loaded ->
-            store.update { it.copy(tasks = loaded) }
+            state.update { it.copy(tasks = loaded) }
         }
     }
 }
@@ -660,32 +711,35 @@ handle it with `Latest`, and return at once when it says hidden. With `eventus-c
 
 ## Dispatching an event from a handler
 
-`store.dispatch(event)` hands another event of the same screen to the router. Call it from an event
+`forwarder.dispatch(event)` hands another event of the same screen to the router. Call it from an event
 handler or from the screen's `ErrorHandler`.
 
 ```kotlin
-override suspend fun handle(event: OnAddToCart, store: CartStore) {
+override suspend fun handle(
+    event: OnAddToCart,
+    state: UiStateStore<CartUiState>,
+    forwarder: EventForwarder<CartEvent, CartEffect>,
+) {
     cart.add(event.item)
 
-    store.emit(CartEffect.OpenCart)
-    store.dispatch(OnCartRefresh)
+    forwarder.emit(CartEffect.OpenCart)
+    forwarder.dispatch(OnCartRefresh)
 }
 ```
 
 - The dispatched event is handled like one from `onEvent`: its own event handler, its own dispatch
   strategy, its own numbered reports.
 - `dispatch` does not wait. It returns the `Job` that handles the event.
-  `store.dispatch(event).join()` waits until the event has been handled, has failed or was
+  `forwarder.dispatch(event).join()` waits until the event has been handled, has failed or was
   cancelled. For an event its strategy ignored, the job has already ended.
 - `ErrorHandler.handle` is a suspending function too, so an error handler can `join`. It runs in the
   coroutine of the failed event: that event stays active until `handle` returns, and `handle` is
   cancelled when the event is replaced or the scope ends.
 - Do not `join` an event whose strategy makes it wait for the event that dispatched it (two events
   sharing `Sequential`): neither ends.
-- An event with no event handler, or of another screen, throws `IllegalStateException("No handler
-  registered for …")` from `dispatch`, which fails the event that dispatched it.
+- An event with no event handler throws `IllegalStateException("No handler registered for …")` from
+  `dispatch`, which fails the event that dispatched it. An event of another screen does not compile.
 - A dispatched event keeps running when the event that dispatched it ends, fails or is replaced.
-- A `ScreenStore` created with its constructor belongs to no router, and `dispatch` throws on it.
 - Never hold another event handler and call its `handle`. Dispatch its event.
 - To test, pass both event handlers to `runEventHandlerTest(handlers = listOf(…))`.
 
@@ -697,7 +751,7 @@ back.
 
 - A value that comes from the event is safe to save as it is: a toggle's new position, a slider's
   new value. `setLiked(trackId, event.liked)` is fine.
-- Do not compute the new value from `store.current` and then save it: a second event can read the
+- Do not compute the new value from `state.current` and then save it: a second event can read the
   state before the first change has come back. For a change that depends on the old value, give
   the repository an operation that says what to do, such as `increment(lineId)`.
 - Do not use `updateOptimistically` on observed data. To show such a change early, make the
@@ -718,7 +772,7 @@ Use this for state that only the screen holds, and that nothing else writes.
 Show the result at once and put it back if the work fails:
 
 ```kotlin
-store.updateOptimistically(
+state.updateOptimistically(
     stateUpdate = { it.copy(favorite = event.favorite) },
     stateIfFailed = { it.copy(favorite = !event.favorite) },
 ) {
@@ -732,8 +786,8 @@ store.updateOptimistically(
 
 A view model takes its handlers as a `Collection`. Give each screen a handler interface, as in
 "Adding a screen", so the view model can ask for the handlers of its own screen. Never type that
-parameter as plain `EventHandler` (`Collection<EventHandler<*, S, F>>`): it accepts the handler of any
-event, and with `eventus-ksp` it fails the build. Never write a handler class that implements
+parameter as plain `EventHandler` (`Collection<EventHandler<*, E, S, F>>`): with `eventus-ksp` it
+fails the build. Never write a handler class that implements
 `EventHandler` directly either: with `eventus-ksp` that fails the build too, with Koin, with Metro and
 with neither.
 
@@ -789,7 +843,8 @@ import dev.zacsweers.metro.Inject
 import io.github.mradzinski.eventus.metro.ContributesEventHandlers
 
 @ContributesEventHandlers(AppScope::class)
-interface CounterHandler<E : CounterEvent> : EventHandler<E, CounterUiState, CounterEffect>
+interface CounterHandler<E : CounterEvent> :
+    EventHandler<E, CounterEvent, CounterUiState, CounterEffect>
 
 @Inject
 class CounterErrorHandler : ErrorHandler<CounterEvent, CounterUiState, CounterEffect> { /* … */ }
@@ -965,8 +1020,8 @@ The observer is a `RouterObserver<E>`, a function interface with one function,
 
 ## Testing
 
-Test event handlers with `runEventHandlerTest` from `eventus-test`. It creates the router, the store
-and the scope, and stops everything when the block ends.
+Test event handlers with `runEventHandlerTest` from `eventus-test`. It creates the router and
+the scope, and stops everything when the block ends.
 
 ```kotlin
 @Test
@@ -1012,12 +1067,12 @@ fun `delete is ignored while a save runs`() = runEventHandlerTest(
 - **The time limit** is 10 seconds of real time; change it with `timeout = 30.seconds`.
 - **Other tools work inside the block.** Turbine: `router.effects.test { dispatch(event); awaitItem() }`.
   Reading `effects` takes nothing from the router.
-- **An event whose handler is not in the list** does not compile in `dispatch`.
+- **An event of the screen whose handler is not in the list** compiles, and throws "No handler
+  registered for …" from `dispatch`, as it would in the app. Another screen's event does not compile.
 - **A strategy can also be tested by itself.** Call its `decide` function:
   `handler.strategy.decide(newEvent, listOf(activeEvent))` returns the `Dispatch`, and every
   `Dispatch` can be compared with `assertEquals`: for example
   `assertEquals(Dispatch.WaitFor(listOf(activeEvent)), dispatch)`.
-- **`ScreenStore` works by itself in a test**, including `updateOptimistically`.
 - **Where tests go:** in the test source set, such as `commonTest`. The build-time check does not
   look at test sources.
 - **Test names:** a sentence in backticks compiles on every target if it uses only letters, digits,
@@ -1059,9 +1114,35 @@ no change to the main dispatcher. Then call `testScheduler.runCurrent()` after e
 never pass the test's own scope: the router keeps a job in its scope until the scope is cancelled, so
 the test would fail with `UncompletedCoroutinesError`.
 
-Without `eventus-test` (a version before `1.0.0-rc03`), test a handler by calling it:
-`handler.handle(event, store)` inside `runTest`, with `val store = ScreenStore<S, F>(initialState)`,
-then assert on `store.current` and `store.effects.first()`.
+## Migrating a view model gradually
+
+For a view model that predates Eventus and is moved over one function at a time. Inside the class
+that implements `EventRouter`, a function that is not an event yet changes the state with
+`updateState { it.copy(...) }`:
+
+```kotlin
+class ProfileViewModel(
+    handlers: Collection<ProfileHandler<*>>,
+    scope: CoroutineScope = routerScope(),
+) : ViewModel(scope),
+    EventRouter<ProfileEvent, ProfileUiState, ProfileEffect> by EventRouter(
+        scope = scope,
+        initialState = ProfileUiState(),
+        handlers = handlers,
+    ) {
+
+    // Not moved yet. Turn it into an event and an event handler, then delete it.
+    fun onNameChange(name: String) {
+        updateState { it.copy(name = name) }
+    }
+}
+```
+
+- Never use `updateState` in new code. New logic is an event with an event handler.
+- A change made with it is not an event: no dispatch strategy, no `ErrorHandler`, no report.
+- It can be called only inside the class that implements `EventRouter`. `viewModel.updateState { }`
+  from other code does not compile, and the function is left out of the framework that Swift sees.
+- A class that implements `EventRouter` by hand, not by delegation, must implement it too.
 
 ## Error messages and what to do
 
@@ -1070,11 +1151,10 @@ then assert on `store.current` and `store.effects.first()`.
 | `No handler for com.example.X. Add a class that implements EventHandler for it.` (build) | An event has no handler class. | Add the handler class. |
 | `X has two handlers: A and B. An event has exactly one handler.` (build) | Two classes handle one event. | Remove one. |
 | `… is never called: … is sealed or abstract` (build) | A handler names a parent type. | Name one concrete event class. |
-| `X routes every E, but it can never handle …` (build) | A class implementing `EventRouter<E, …>` routes a type that includes events other view models handle. | Give that view model's events a sealed type of their own inside `E`, and route that type. |
-| `X implements EventHandler directly, which does not say whose event handler it is` (build) | A handler class implements `EventHandler` itself. Reported with Koin, with Metro and with neither. | Give the screen a handler interface and implement it. |
+| `X routes every E, but it can never handle …` (build) | A class implementing `EventRouter<E, …>` routes a type that includes events whose handlers name another event type as their router's. | Give that view model's events a sealed type of their own inside `E`, and route that type. |
+| `X implements EventHandler directly. An event handler implements a handler interface` (build) | A handler class implements `EventHandler` itself. Reported with Koin, with Metro and with neither. | Give the screen a handler interface and implement it. |
 | `V routes E and takes the event handlers of I, and none of them handles that event.` (build) | A view model names the handler interface it takes in its constructor (`handlers: Collection<I<*>>`), and no class that implements `I` handles one of the events it routes. | Give `E` an event handler that implements `I`, or take `E` out of the type that `V` routes. |
-| `V takes its event handlers as EventHandler, which does not say whose they are` (build) | A view model's constructor takes `Collection<EventHandler<*, S, F>>` or `Set<EventHandler<…>>`. | Give the screen a handler interface and take `Collection<I<*>>`. |
-| `X would be given to more than one view model: …` (build) | A handler is under two interfaces that two view models take in their constructors. | Implement only one of them; give each screen its own event and handler. |
+| `V takes its event handlers as EventHandler. A view model takes the event handlers of a handler interface` (build) | A view model's constructor takes `Collection<EventHandler<*, E, S, F>>` or `Set<EventHandler<…>>`. | Give the screen a handler interface and take `Collection<I<*>>`. |
 | `X is under more than one handler interface that asks for Metro bindings: A and B.` (build) | Two interfaces annotated with `@ContributesEventHandlers`, one extending the other, both reach the handler. | Annotate only one of them, or implement only one of them. |
 | `X is inside the sealed event type Y but is neither sealed nor final` / `… but is not sealed` (build) | An abstract class or an open class, or an interface, sits inside a sealed event type, so the events below it cannot be listed. | Make it `sealed`. A class that is an event itself can be made final instead. |
 | `… is private, so the generated Koin module cannot create it` (build) | A handler class is private. | Make it `internal`. |
@@ -1106,6 +1186,10 @@ then assert on `store.current` and `store.effects.first()`.
 Do not write these; they are not part of Eventus:
 
 - A base `ViewModel` class, or any class to extend.
+- `ScreenStore`, the type of versions up to `1.0.0-rc03`. It is now `UiStateStore` for the state and
+  `EventForwarder` for effects and events, and `EventHandler` takes four type arguments.
+- A public constructor of `UiStateStore`, or a way to call `handle` on a handler yourself in a test.
+  Use `runEventHandlerTest`.
 - A lambda or builder form of a handler. A handler is always a class.
 - `DispatchStrategy.Latest`, `.Sequential` or `.DropIfAlreadyRunning` without brackets, and the old
   names `DropIfBusy` and `WhileStarted`.
@@ -1142,8 +1226,8 @@ Read the Eventus agent guide (your saved copy, or https://raw.githubusercontent.
 
 1. Find an existing Eventus screen in the project and copy its layout: where the contract, the handlers and the view model live, and how handlers reach the view model. If this is the project's first Eventus screen, follow the section "Adding a screen" of the guide.
 2. Write the contract: one immutable state class that implements UiState, one sealed interface of events that implements UiEvent, one sealed interface of effects that implements UiEffect.
-3. Write one handler interface for the screen that extends EventHandler, and a typealias for its ScreenStore.
-4. Write one handler class for each event. A handler takes only real dependencies in its constructor and uses the store parameter for the state and the effects. It never catches an exception to show a message.
+3. Write one handler interface for the screen that extends EventHandler with the screen's event type as its second type argument. Do not add type aliases for UiStateStore or EventForwarder: write the types in each handle signature.
+4. Write one handler class for each event. A handler takes only real dependencies in its constructor and uses the state parameter for the state and the forwarder parameter for effects and events. It never catches an exception to show a message.
 5. Choose a strategy for each handler. The default suits quick work. Anything that calls a repository needs a decision: use the skill eventus-choose-strategy.
 6. Write one ErrorHandler class for the screen that turns an exception into an effect or a state.
 7. Write the view model: a constructor and a delegation clause to EventRouter(...), with no logic. If the screen observes data, add one opening event and send it from init.
@@ -1235,7 +1319,7 @@ description: "Write or fix tests for code that uses the Eventus library, such as
 
 Read the section "Testing" of the Eventus agent guide (your saved copy, or https://raw.githubusercontent.com/mradzinski/Eventus/main/AGENT-USAGE.md) if you have not in this session.
 
-- An event handler: use runEventHandlerTest(handler = …, initialState = …) { … } from eventus-test and return its result from the test function. In the block call dispatch(event), then assert on state, states, effects, reports and failures. Never create a ScreenStore or a router for this, and never call testScheduler.runCurrent().
+- An event handler: use runEventHandlerTest(handler = …, initialState = …) { … } from eventus-test and return its result from the test function. In the block call dispatch(event), then assert on state, states, effects, reports and failures. Never create a router for this, and never call testScheduler.runCurrent().
 - Several event handlers, such as two that share a strategy: pass handlers = listOf(…).
 - A failure: dispatch does not throw. Assert on failures. To test what the user sees, pass errorHandler = … and assert on state and effects.
 - A handler with a delay: advanceBy(duration), then assert.
@@ -1243,7 +1327,6 @@ Read the section "Testing" of the Eventus agent guide (your saved copy, or https
 - Work on another thread: call awaitIdle() after dispatch. For a handler that never returns, wait with router.state.first { … }.
 - A strategy by itself: call handler.strategy.decide(newEvent, listOf(activeEvents)) and compare the answer with assertEquals. No coroutines needed.
 - A view model: test it the standard way. Set the main dispatcher to UnconfinedTestDispatcher() before each test and reset it after, create the view model, call onEvent, assert on state.value.
-- If eventus-test is not a dependency and you may not add it: create a ScreenStore, call handler.handle(event, store) inside runTest, and assert on store.current and store.effects.
 - Use fakes for repositories, not mocks. Put tests in the test source set.
 ```
 
@@ -1269,7 +1352,7 @@ Report each of these as a defect:
 - Two handlers that must agree, each with a strategy of its own, where one shared val is needed.
 - A strategy function that does work, or that tests whether the active list is empty.
 - A handler that computes a value from the current state and saves it, for data the screen observes.
-- The ScreenStore passed to the UI, or effects collected in more than one place.
+- The UiStateStore or the EventForwarder passed to the UI, or effects collected in more than one place.
 - A message the user must see sent as an effect that shows for a moment.
 - A test that gives the router the test's own scope.
 - A name that the guide does not list.

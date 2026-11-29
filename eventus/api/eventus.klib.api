@@ -32,16 +32,21 @@ abstract fun interface <#A: in io.github.mradzinski.eventus/UiEvent> io.github.m
 }
 
 abstract fun interface <#A: io.github.mradzinski.eventus/UiEvent, #B: io.github.mradzinski.eventus/UiState, #C: io.github.mradzinski.eventus/UiEffect> io.github.mradzinski.eventus/ErrorHandler { // io.github.mradzinski.eventus/ErrorHandler|null[0]
-    abstract suspend fun handle(#A, kotlin/Throwable, io.github.mradzinski.eventus/ScreenStore<#B, #C>) // io.github.mradzinski.eventus/ErrorHandler.handle|handle(1:0;kotlin.Throwable;io.github.mradzinski.eventus.ScreenStore<1:1,1:2>){}[0]
+    abstract suspend fun handle(#A, kotlin/Throwable, io.github.mradzinski.eventus/UiStateStore<#B>, io.github.mradzinski.eventus/EventForwarder<#A, #C>) // io.github.mradzinski.eventus/ErrorHandler.handle|handle(1:0;kotlin.Throwable;io.github.mradzinski.eventus.UiStateStore<1:1>;io.github.mradzinski.eventus.EventForwarder<1:0,1:2>){}[0]
 }
 
-abstract interface <#A: io.github.mradzinski.eventus/UiEvent, #B: io.github.mradzinski.eventus/UiState, #C: io.github.mradzinski.eventus/UiEffect> io.github.mradzinski.eventus/EventHandler { // io.github.mradzinski.eventus/EventHandler|null[0]
+abstract interface <#A: #B, #B: io.github.mradzinski.eventus/UiEvent, #C: io.github.mradzinski.eventus/UiState, #D: io.github.mradzinski.eventus/UiEffect> io.github.mradzinski.eventus/EventHandler { // io.github.mradzinski.eventus/EventHandler|null[0]
     abstract val eventType // io.github.mradzinski.eventus/EventHandler.eventType|{}eventType[0]
         abstract fun <get-eventType>(): kotlin.reflect/KClass<#A> // io.github.mradzinski.eventus/EventHandler.eventType.<get-eventType>|<get-eventType>(){}[0]
     open val strategy // io.github.mradzinski.eventus/EventHandler.strategy|{}strategy[0]
         open fun <get-strategy>(): io.github.mradzinski.eventus/DispatchStrategy<#A> // io.github.mradzinski.eventus/EventHandler.strategy.<get-strategy>|<get-strategy>(){}[0]
 
-    abstract suspend fun handle(#A, io.github.mradzinski.eventus/ScreenStore<#B, #C>) // io.github.mradzinski.eventus/EventHandler.handle|handle(1:0;io.github.mradzinski.eventus.ScreenStore<1:1,1:2>){}[0]
+    abstract suspend fun handle(#A, io.github.mradzinski.eventus/UiStateStore<#C>, io.github.mradzinski.eventus/EventForwarder<#B, #D>) // io.github.mradzinski.eventus/EventHandler.handle|handle(1:0;io.github.mradzinski.eventus.UiStateStore<1:2>;io.github.mradzinski.eventus.EventForwarder<1:1,1:3>){}[0]
+}
+
+abstract interface <#A: in io.github.mradzinski.eventus/UiEvent, #B: in io.github.mradzinski.eventus/UiEffect> io.github.mradzinski.eventus/EventForwarder { // io.github.mradzinski.eventus/EventForwarder|null[0]
+    abstract fun dispatch(#A): kotlinx.coroutines/Job // io.github.mradzinski.eventus/EventForwarder.dispatch|dispatch(1:0){}[0]
+    abstract fun emit(#B) // io.github.mradzinski.eventus/EventForwarder.emit|emit(1:1){}[0]
 }
 
 abstract interface <#A: io.github.mradzinski.eventus/UiEvent, #B: io.github.mradzinski.eventus/UiState, #C: io.github.mradzinski.eventus/UiEffect> io.github.mradzinski.eventus/EventRouter { // io.github.mradzinski.eventus/EventRouter|null[0]
@@ -50,6 +55,7 @@ abstract interface <#A: io.github.mradzinski.eventus/UiEvent, #B: io.github.mrad
     abstract val state // io.github.mradzinski.eventus/EventRouter.state|{}state[0]
         abstract fun <get-state>(): kotlinx.coroutines.flow/StateFlow<#B> // io.github.mradzinski.eventus/EventRouter.state.<get-state>|<get-state>(){}[0]
 
+    abstract fun (io.github.mradzinski.eventus/EventRouter<#A, #B, #C>).updateState(kotlin/Function1<#B, #B>) // io.github.mradzinski.eventus/EventRouter.updateState|updateState@io.github.mradzinski.eventus.EventRouter<1:0,1:1,1:2>(kotlin.Function1<1:1,1:1>){}[0]
     abstract fun onEvent(#A) // io.github.mradzinski.eventus/EventRouter.onEvent|onEvent(1:0){}[0]
 }
 
@@ -244,21 +250,15 @@ sealed interface io.github.mradzinski.eventus/Dispatch { // io.github.mradzinski
     }
 }
 
-final class <#A: io.github.mradzinski.eventus/UiState, #B: io.github.mradzinski.eventus/UiEffect> io.github.mradzinski.eventus/ScreenStore { // io.github.mradzinski.eventus/ScreenStore|null[0]
-    constructor <init>(#A) // io.github.mradzinski.eventus/ScreenStore.<init>|<init>(1:0){}[0]
+final class <#A: io.github.mradzinski.eventus/UiState> io.github.mradzinski.eventus/UiStateStore { // io.github.mradzinski.eventus/UiStateStore|null[0]
+    final val current // io.github.mradzinski.eventus/UiStateStore.current|{}current[0]
+        final fun <get-current>(): #A // io.github.mradzinski.eventus/UiStateStore.current.<get-current>|<get-current>(){}[0]
+    final val flow // io.github.mradzinski.eventus/UiStateStore.flow|{}flow[0]
+        final fun <get-flow>(): kotlinx.coroutines.flow/StateFlow<#A> // io.github.mradzinski.eventus/UiStateStore.flow.<get-flow>|<get-flow>(){}[0]
 
-    final val current // io.github.mradzinski.eventus/ScreenStore.current|{}current[0]
-        final fun <get-current>(): #A // io.github.mradzinski.eventus/ScreenStore.current.<get-current>|<get-current>(){}[0]
-    final val effects // io.github.mradzinski.eventus/ScreenStore.effects|{}effects[0]
-        final fun <get-effects>(): kotlinx.coroutines.flow/Flow<#B> // io.github.mradzinski.eventus/ScreenStore.effects.<get-effects>|<get-effects>(){}[0]
-    final val state // io.github.mradzinski.eventus/ScreenStore.state|{}state[0]
-        final fun <get-state>(): kotlinx.coroutines.flow/StateFlow<#A> // io.github.mradzinski.eventus/ScreenStore.state.<get-state>|<get-state>(){}[0]
-
-    final fun dispatch(io.github.mradzinski.eventus/UiEvent): kotlinx.coroutines/Job // io.github.mradzinski.eventus/ScreenStore.dispatch|dispatch(io.github.mradzinski.eventus.UiEvent){}[0]
-    final fun emit(#B) // io.github.mradzinski.eventus/ScreenStore.emit|emit(1:1){}[0]
-    final fun update(kotlin/Function1<#A, #A>) // io.github.mradzinski.eventus/ScreenStore.update|update(kotlin.Function1<1:0,1:0>){}[0]
-    final suspend fun <#A1: kotlin/Any?> updateOptimistically(kotlin/Function1<#A, #A>, kotlin/Function1<#A, #A>, kotlin.coroutines/SuspendFunction0<#A1>): #A1 // io.github.mradzinski.eventus/ScreenStore.updateOptimistically|updateOptimistically(kotlin.Function1<1:0,1:0>;kotlin.Function1<1:0,1:0>;kotlin.coroutines.SuspendFunction0<0:0>){0§<kotlin.Any?>}[0]
+    final fun update(kotlin/Function1<#A, #A>) // io.github.mradzinski.eventus/UiStateStore.update|update(kotlin.Function1<1:0,1:0>){}[0]
+    final suspend fun <#A1: kotlin/Any?> updateOptimistically(kotlin/Function1<#A, #A>, kotlin/Function1<#A, #A>, kotlin.coroutines/SuspendFunction0<#A1>): #A1 // io.github.mradzinski.eventus/UiStateStore.updateOptimistically|updateOptimistically(kotlin.Function1<1:0,1:0>;kotlin.Function1<1:0,1:0>;kotlin.coroutines.SuspendFunction0<0:0>){0§<kotlin.Any?>}[0]
 }
 
-final fun <#A: io.github.mradzinski.eventus/UiEvent, #B: io.github.mradzinski.eventus/UiState, #C: io.github.mradzinski.eventus/UiEffect> io.github.mradzinski.eventus/EventRouter(kotlinx.coroutines/CoroutineScope, #B, kotlin.collections/Collection<io.github.mradzinski.eventus/EventHandler<*, #B, #C>>, io.github.mradzinski.eventus/ErrorHandler<#A, #B, #C>? = ..., io.github.mradzinski.eventus/RouterObserver<#A>? = ...): io.github.mradzinski.eventus/EventRouter<#A, #B, #C> // io.github.mradzinski.eventus/EventRouter|EventRouter(kotlinx.coroutines.CoroutineScope;0:1;kotlin.collections.Collection<io.github.mradzinski.eventus.EventHandler<*,0:1,0:2>>;io.github.mradzinski.eventus.ErrorHandler<0:0,0:1,0:2>?;io.github.mradzinski.eventus.RouterObserver<0:0>?){0§<io.github.mradzinski.eventus.UiEvent>;1§<io.github.mradzinski.eventus.UiState>;2§<io.github.mradzinski.eventus.UiEffect>}[0]
+final fun <#A: io.github.mradzinski.eventus/UiEvent, #B: io.github.mradzinski.eventus/UiState, #C: io.github.mradzinski.eventus/UiEffect> io.github.mradzinski.eventus/EventRouter(kotlinx.coroutines/CoroutineScope, #B, kotlin.collections/Collection<io.github.mradzinski.eventus/EventHandler<*, #A, #B, #C>>, io.github.mradzinski.eventus/ErrorHandler<#A, #B, #C>? = ..., io.github.mradzinski.eventus/RouterObserver<#A>? = ...): io.github.mradzinski.eventus/EventRouter<#A, #B, #C> // io.github.mradzinski.eventus/EventRouter|EventRouter(kotlinx.coroutines.CoroutineScope;0:1;kotlin.collections.Collection<io.github.mradzinski.eventus.EventHandler<*,0:0,0:1,0:2>>;io.github.mradzinski.eventus.ErrorHandler<0:0,0:1,0:2>?;io.github.mradzinski.eventus.RouterObserver<0:0>?){0§<io.github.mradzinski.eventus.UiEvent>;1§<io.github.mradzinski.eventus.UiState>;2§<io.github.mradzinski.eventus.UiEffect>}[0]
 final fun io.github.mradzinski.eventus/routerScope(): kotlinx.coroutines/CoroutineScope // io.github.mradzinski.eventus/routerScope|routerScope(){}[0]

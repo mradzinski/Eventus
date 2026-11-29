@@ -37,9 +37,11 @@ data class Failed(val message: String?) : TestEffect
 
 data class Shown(val text: String) : TestEffect
 
-typealias TestStore = ScreenStore<TestState, TestEffect>
+typealias TestStore = UiStateStore<TestState>
 
-typealias TestHandler = EventHandler<*, TestState, TestEffect>
+typealias TestForwarder = EventForwarder<TestEvent, TestEffect>
+
+typealias TestHandler = EventHandler<*, TestEvent, TestState, TestEffect>
 
 fun TestStore.log(entry: String) = update { it.copy(log = it.log + entry) }
 
@@ -69,16 +71,20 @@ class StepHandler<E : TestEvent>(
     override val eventType: KClass<E>,
     override val strategy: DispatchStrategy<E>,
     private val gates: Gates,
-) : EventHandler<E, TestState, TestEffect> {
+) : EventHandler<E, TestEvent, TestState, TestEffect> {
 
-    override suspend fun handle(event: E, store: TestStore) {
-        store.log("start $event")
+    override suspend fun handle(
+        event: E,
+        state: TestStore,
+        forwarder: TestForwarder,
+    ) {
+        state.log("start $event")
 
         try {
             gates.of(event).receive()
-            store.log("end $event")
+            state.log("end $event")
         } catch (cancellation: CancellationException) {
-            store.log("cancelled $event")
+            state.log("cancelled $event")
 
             throw cancellation
         }
@@ -86,32 +92,40 @@ class StepHandler<E : TestEvent>(
 }
 
 /** Logs the start and the end of each run and waits for [gate] in between, so a test decides when runs overlap. */
-class RunHandler(override val strategy: DispatchStrategy<Run>) : EventHandler<Run, TestState, TestEffect> {
+class RunHandler(override val strategy: DispatchStrategy<Run>) : EventHandler<Run, TestEvent, TestState, TestEffect> {
 
     val gate = CompletableDeferred<Unit>()
 
     override val eventType = Run::class
 
-    override suspend fun handle(event: Run, store: TestStore) {
-        store.log("start ${event.id}")
+    override suspend fun handle(
+        event: Run,
+        state: TestStore,
+        forwarder: TestForwarder,
+    ) {
+        state.log("start ${event.id}")
         gate.await()
-        store.log("end ${event.id}")
+        state.log("end ${event.id}")
     }
 }
 
 /** Runs until it is cancelled, as a handler that observes data does, and logs both ends of the run. */
-class ObserveHandler : EventHandler<Observe, TestState, TestEffect> {
+class ObserveHandler : EventHandler<Observe, TestEvent, TestState, TestEffect> {
 
     override val eventType = Observe::class
     override val strategy = DispatchStrategy.Latest<Observe>()
 
-    override suspend fun handle(event: Observe, store: TestStore) {
-        store.log("start ${event.id}")
+    override suspend fun handle(
+        event: Observe,
+        state: TestStore,
+        forwarder: TestForwarder,
+    ) {
+        state.log("start ${event.id}")
 
         try {
             awaitCancellation()
         } finally {
-            store.log("stop ${event.id}")
+            state.log("stop ${event.id}")
         }
     }
 }
@@ -120,28 +134,36 @@ class ObserveHandler : EventHandler<Observe, TestState, TestEffect> {
  * Follows something for as long as the UI says it is visible: the recipe the README gives for work that
  * must stop while the UI is hidden. A new event cancels the run before it, and a hidden one returns at once.
  */
-class VisibilityHandler : EventHandler<VisibilityChanged, TestState, TestEffect> {
+class VisibilityHandler : EventHandler<VisibilityChanged, TestEvent, TestState, TestEffect> {
 
     override val eventType = VisibilityChanged::class
     override val strategy = DispatchStrategy.Latest<VisibilityChanged>()
 
-    override suspend fun handle(event: VisibilityChanged, store: TestStore) {
+    override suspend fun handle(
+        event: VisibilityChanged,
+        state: TestStore,
+        forwarder: TestForwarder,
+    ) {
         if (!event.visible) return
 
-        store.log("following")
+        state.log("following")
 
         try {
             awaitCancellation()
         } finally {
-            store.log("stopped following")
+            state.log("stopped following")
         }
     }
 }
 
 class BoomHandler(override val strategy: DispatchStrategy<Boom> = DispatchStrategy.Concurrent) :
-    EventHandler<Boom, TestState, TestEffect> {
+    EventHandler<Boom, TestEvent, TestState, TestEffect> {
 
     override val eventType = Boom::class
 
-    override suspend fun handle(event: Boom, store: TestStore): Unit = throw IllegalStateException("boom")
+    override suspend fun handle(
+        event: Boom,
+        state: TestStore,
+        forwarder: TestForwarder,
+    ): Unit = throw IllegalStateException("boom")
 }

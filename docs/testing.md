@@ -117,8 +117,8 @@ fun `delete is ignored while a save runs`() = runEventHandlerTest(
 }
 ```
 
-`dispatch` accepts the events of every event handler in the list. An event whose handler is not in the
-list does not compile.
+`dispatch` accepts every event of the screen. An event whose event handler is not in the list throws
+"No handler registered for …", as it would in the app.
 
 Pass every event handler of a screen to drive the screen as the UI does.
 

@@ -79,7 +79,8 @@ class RoutingCheckTest {
             package shop
 
             import io.github.mradzinski.eventus.EventHandler
-            import io.github.mradzinski.eventus.ScreenStore
+            import io.github.mradzinski.eventus.EventForwarder
+            import io.github.mradzinski.eventus.UiStateStore
             import io.github.mradzinski.eventus.UiEffect
             import io.github.mradzinski.eventus.UiEvent
             import io.github.mradzinski.eventus.UiState
@@ -91,18 +92,19 @@ class RoutingCheckTest {
 
             data object CartState : UiState
             sealed interface CartEffect : UiEffect
-            typealias CartStore = ScreenStore<CartState, CartEffect>
+            typealias CartStore = UiStateStore<CartState>
+            typealias CartForwarder = EventForwarder<CartEvent, CartEffect>
 
-            interface CartHandler<E : CartEvent> : EventHandler<E, CartState, CartEffect>
+            interface CartHandler<E : CartEvent> : EventHandler<E, CartEvent, CartState, CartEffect>
 
             class OnOpenHandler : CartHandler<CartEvent.OnOpen> {
                 override val eventType = CartEvent.OnOpen::class
-                override suspend fun handle(event: CartEvent.OnOpen, store: CartStore) = Unit
+                override suspend fun handle(event: CartEvent.OnOpen, state: CartStore, forwarder: CartForwarder) = Unit
             }
 
             class AnyCartEventHandler : CartHandler<CartEvent> {
                 override val eventType = CartEvent::class
-                override suspend fun handle(event: CartEvent, store: CartStore) = Unit
+                override suspend fun handle(event: CartEvent, state: CartStore, forwarder: CartForwarder) = Unit
             }
         """.trimIndent()
 
@@ -120,7 +122,7 @@ class RoutingCheckTest {
     fun `a handler whose event is a type parameter fails the build`() {
         val handler = """
             class AnyHandler<E : ListEvent>(override val eventType: kotlin.reflect.KClass<E>) : ListHandler<E> {
-                override suspend fun handle(event: E, store: ListStore) = Unit
+                override suspend fun handle(event: E, state: ListStore, forwarder: ListForwarder) = Unit
             }
         """.trimIndent()
 
@@ -274,11 +276,15 @@ class RoutingCheckTest {
             class Ping : UiEvent
             class Pong : UiEvent
 
-            interface LooseHandler<E : UiEvent> : EventHandler<E, ListState, ListEffect>
+            interface LooseHandler<E : UiEvent> : EventHandler<E, UiEvent, ListState, ListEffect>
 
             class PingHandler : LooseHandler<Ping> {
                 override val eventType = Ping::class
-                override suspend fun handle(event: Ping, store: ListStore) = Unit
+                override suspend fun handle(
+                    event: Ping,
+                    state: ListStore,
+                    forwarder: io.github.mradzinski.eventus.EventForwarder<UiEvent, ListEffect>,
+                ) = Unit
             }
         """.trimIndent()
 

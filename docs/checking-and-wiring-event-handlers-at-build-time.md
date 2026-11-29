@@ -48,23 +48,18 @@ line:
   error names the view model and the event. Give the event a handler that implements the interface,
   or take the event out of the type the view model routes.
 - **A view model that takes its event handlers as plain `EventHandler`**, as in
-  `handlers: Collection<EventHandler<*, ListState, ListEffect>>`. That type accepts the handler of any
-  event, so it does not say whose event handlers the view model takes and they cannot be checked
-  against the events it routes. Give the screen a handler interface and take its event handlers:
-  `handlers: Collection<ListHandler<*>>`.
+  `handlers: Collection<EventHandler<*, ListEvent, ListState, ListEffect>>`. A view model takes the
+  event handlers of the screen's handler interface: that is the type a container is asked for, and
+  the one the check above goes by. Write `handlers: Collection<ListHandler<*>>`.
 - **An event handler that implements `EventHandler` directly**, as in
-  `class OnOpenHandler : EventHandler<OnOpen, ListState, ListEffect>`. That type does not say which
-  screen the handler belongs to. Give the screen a handler interface and implement it:
-  `class OnOpenHandler : ListHandler<OnOpen>`.
-- **An event handler that two view models would both be given**, such as
-  `class OnOpenHandler : ListHandler<OnOpen>, EditorHandler<OnOpen>` when one view model takes the
-  handlers of `ListHandler` and another those of `EditorHandler`. An event handler belongs to one
-  screen.
+  `class OnOpenHandler : EventHandler<OnOpen, ListEvent, ListState, ListEffect>`. Every event handler
+  implements the screen's handler interface: `class OnOpenHandler : ListHandler<OnOpen>`.
 - **A handler the router can never call**: one whose event type is a sealed or abstract type, or a type
   parameter. The router sends an event to the handler of its exact class.
 - **A view model that routes a wider type than it can handle.** A class that implements
   `EventRouter<TasksEvent, …>` accepts every `TasksEvent`. When some of those events have handlers
-  written for another state or other effects, this view model can never handle them. See [several
+  written for a router of another event type, such as `TasksEvent.List`, this view model can never
+  handle them. See [several
   view models in one feature](key-concepts.md#several-view-models-in-one-feature).
 
 ```text
@@ -73,8 +68,12 @@ implements EventHandler for it.
 ```
 
 The check of a view model's type looks at classes that implement `EventRouter`, as a view model does
-by delegation. It tells the handlers of one view model from those of another by their state and
-effect types.
+by delegation. It tells the handlers of one view model from those of another by the event type each
+handler names as its router's: `TaskListEvent` in
+`EventHandler<E, TaskListEvent, TaskListUiState, TaskListEffect>`.
+
+Two mistakes never reach the processor, because the compiler rejects them first: an event handler
+under the handler interfaces of two screens, and a router given the event handlers of another screen.
 
 The processor looks at one Gradle module at a time, so **a screen's events and their handlers live in
 the same Gradle module**. See [working with several modules](#working-with-several-modules).
@@ -178,7 +177,8 @@ Metro graph that creates the screen's view model. `AppScope` is Metro's own, and
 
 ```kotlin
 @ContributesEventHandlers(AppScope::class)
-interface TaskListHandler<E : TaskListEvent> : EventHandler<E, TaskListUiState, TaskListEffect>
+interface TaskListHandler<E : TaskListEvent> :
+    EventHandler<E, TaskListEvent, TaskListUiState, TaskListEffect>
 ```
 
 That line is all a screen writes. The event handler classes take no annotation. On each target the
@@ -363,7 +363,8 @@ the graph's module depends on.
 ```kotlin
 // :feature:tasklist
 @ContributesEventHandlers(AppScope::class)
-interface TaskListHandler<E : TaskListEvent> : EventHandler<E, TaskListUiState, TaskListEffect>
+interface TaskListHandler<E : TaskListEvent> :
+    EventHandler<E, TaskListEvent, TaskListUiState, TaskListEffect>
 
 internal class OnRefreshHandler(private val tasks: TaskRepository) : TaskListHandler<OnRefresh> { /* … */ }
 

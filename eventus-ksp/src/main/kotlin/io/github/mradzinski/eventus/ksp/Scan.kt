@@ -5,7 +5,6 @@ import com.google.devtools.ksp.processing.Resolver
 import com.google.devtools.ksp.symbol.ClassKind
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSDeclaration
-import com.google.devtools.ksp.symbol.KSType
 import com.google.devtools.ksp.symbol.Modifier
 
 /** A class that implements `EventHandler` and can be created: not abstract, not an interface. */
@@ -13,9 +12,8 @@ internal class Handler(
     val declaration: KSClassDeclaration,
     /** The event class it handles, or null when its event type is not one known class. */
     val event: KSClassDeclaration?,
-    /** The state and effect types it is written for, each null when it is not known. */
-    val state: KSType?,
-    val effect: KSType?,
+    /** The event type its router routes, which it names itself, or null when that is not one known class. */
+    val routedType: KSClassDeclaration?,
     /** Every way from it to `EventHandler`: the types in between, nearest first. Empty for a direct one. */
     val ways: List<List<KSClassDeclaration>>,
 ) {
@@ -37,9 +35,6 @@ internal class Router(
     val declaration: KSClassDeclaration,
     /** The event type it routes, or null when that is not one known class. */
     val event: KSClassDeclaration?,
-    /** The state and effect types of its handlers, each null when it is not known. */
-    val state: KSType?,
-    val effect: KSType?,
     /** The handler interfaces whose handlers it takes, as in `handlers: Collection<ListHandler<*>>`. */
     val takes: List<KSClassDeclaration> = emptyList(),
     /** Whether it takes handlers as `EventHandler` itself, which does not say whose they are. */
@@ -55,9 +50,8 @@ internal class Scan(
     val eventRoots: List<KSClassDeclaration>,
 )
 
-// `EventHandler<E, S, F>` and `EventRouter<E, S, F>` take their types in the same order.
-internal const val STATE_ARGUMENT = 1
-internal const val EFFECT_ARGUMENT = 2
+// `EventHandler<E, RE, S, F>`: the second type is the event type that the handler's router routes.
+private const val ROUTED_TYPE_ARGUMENT = 1
 
 internal fun Resolver.scan(): Scan {
     val classes = getAllFiles()
@@ -102,28 +96,28 @@ private fun KSClassDeclaration.toHandler(): Handler? {
         .firstOrNull()
         ?.toClassType()
 
+    val routedType = path.supertype.arguments
+        .getOrNull(ROUTED_TYPE_ARGUMENT)
+        ?.toClassType()
+
     return Handler(
         declaration = this,
         event = event?.declaration,
-        state = path.supertype.arguments.getOrNull(STATE_ARGUMENT),
-        effect = path.supertype.arguments.getOrNull(EFFECT_ARGUMENT),
+        routedType = routedType?.declaration,
         ways = paths.map { it.through },
     )
 }
 
 private fun KSClassDeclaration.toRouter(): Router? {
     val path = pathTo(EVENT_ROUTER) ?: return null
-    val arguments = path.supertype.arguments
 
-    val event = arguments
+    val event = path.supertype.arguments
         .firstOrNull()
         ?.toClassType()
 
     return Router(
         declaration = this,
         event = event?.declaration,
-        state = arguments.getOrNull(STATE_ARGUMENT),
-        effect = arguments.getOrNull(EFFECT_ARGUMENT),
         takes = handlerInterfacesTaken(),
         takesPlainHandlers = typesTaken().any { it.displayName == EVENT_HANDLER },
     )
@@ -131,10 +125,11 @@ private fun KSClassDeclaration.toRouter(): Router? {
 
 /**
  * The handler interfaces named as a type argument of a constructor parameter. That is how a view model
- * says whose handlers it wants, and the type by which a container looks them up.
+ * says whose handlers it wants, and the type by which a container looks them up. An abstract class that
+ * handlers extend counts as one: it says whose they are in the same way.
  */
 private fun KSClassDeclaration.handlerInterfacesTaken(): List<KSClassDeclaration> = typesTaken()
-    .filter { it.classKind == ClassKind.INTERFACE && it.isSubtypeOf(EVENT_HANDLER) }
+    .filter { it.isAbstract && it.isSubtypeOf(EVENT_HANDLER) }
     .filterNot { it.displayName == EVENT_HANDLER }
     .distinctBy { it.displayName }
 

@@ -87,7 +87,7 @@ class RouterObserverTest {
     @Test
     fun `a run that fails is reported with its error and the error handler still gets it`() = runTest {
         val handled = mutableListOf<Throwable>()
-        val router = router(BoomHandler(), errorHandler = { _, error, _ -> handled += error })
+        val router = router(BoomHandler(), errorHandler = { _, error, _, _ -> handled += error })
 
         send(router, Boom)
 
@@ -195,7 +195,7 @@ class RouterObserverTest {
         val router = router(
             StepHandler(Tick::class, DispatchStrategy.Concurrent, gates),
             context = CoroutineExceptionHandler { _, error -> uncaught += error },
-            errorHandler = { _, error, _ -> handled += error },
+            errorHandler = { _, error, _, _ -> handled += error },
             observer = { trace ->
                 reports += trace
 
@@ -272,7 +272,7 @@ class RouterObserverTest {
     fun `an effect of the error handler is reported with the event that failed and before the failure`() = runTest {
         val router = router(
             BoomHandler(),
-            errorHandler = { _, error, store -> store.emit(Failed(error.message)) },
+            errorHandler = { _, error, _, forwarder -> forwarder.emit(Failed(error.message)) },
         )
 
         send(router, Boom)
@@ -300,7 +300,7 @@ class RouterObserverTest {
         val router = router(
             ShowHandler(),
             BoomHandler(),
-            errorHandler = { _, _, store -> store.emit(Shown("failed")) },
+            errorHandler = { _, _, _, forwarder -> forwarder.emit(Shown("failed")) },
         )
 
         send(router, Run("a"), Boom, Run("b"))
@@ -365,35 +365,47 @@ class RouterObserverTest {
     }
 
     /** Ends the way a handler does when a timeout of its own is not caught. */
-    private class GivesUpHandler : EventHandler<Tick, TestState, TestEffect> {
+    private class GivesUpHandler : EventHandler<Tick, TestEvent, TestState, TestEffect> {
 
         override val eventType = Tick::class
 
-        override suspend fun handle(event: Tick, store: TestStore): Unit = throw CancellationException("gave up")
+        override suspend fun handle(
+            event: Tick,
+            state: TestStore,
+            forwarder: TestForwarder,
+        ): Unit = throw CancellationException("gave up")
     }
 
     /** Logs and shows the id of its event. */
-    private class ShowHandler : EventHandler<Run, TestState, TestEffect> {
+    private class ShowHandler : EventHandler<Run, TestEvent, TestState, TestEffect> {
 
         override val eventType = Run::class
 
-        override suspend fun handle(event: Run, store: TestStore) {
-            store.log("shown ${event.id}")
-            store.emit(Shown(event.id))
+        override suspend fun handle(
+            event: Run,
+            state: TestStore,
+            forwarder: TestForwarder,
+        ) {
+            state.log("shown ${event.id}")
+            forwarder.emit(Shown(event.id))
         }
     }
 
     /** Runs until it is replaced and emits an effect on its way out. */
-    private class ObserveThenShowHandler : EventHandler<Observe, TestState, TestEffect> {
+    private class ObserveThenShowHandler : EventHandler<Observe, TestEvent, TestState, TestEffect> {
 
         override val eventType = Observe::class
         override val strategy = DispatchStrategy.Latest<Observe>()
 
-        override suspend fun handle(event: Observe, store: TestStore) {
+        override suspend fun handle(
+            event: Observe,
+            state: TestStore,
+            forwarder: TestForwarder,
+        ) {
             try {
                 awaitCancellation()
             } finally {
-                store.emit(Shown("stopped ${event.id}"))
+                forwarder.emit(Shown("stopped ${event.id}"))
             }
         }
     }

@@ -68,7 +68,7 @@ public class EventHandlerTest<E : UiEvent, S : UiState, F : UiEffect> internal c
      */
     public val effects: List<F>
         get() {
-            // An event handler can only emit the effect type of its own store, which is F.
+            // An event handler can only emit the effect type of its own forwarder, which is F.
             @Suppress("UNCHECKED_CAST")
             return reports
                 .filterIsInstance<RouterTrace.EffectEmitted<E>>()
@@ -104,6 +104,11 @@ public class EventHandlerTest<E : UiEvent, S : UiState, F : UiEffect> internal c
     /**
      * Dispatches each event as the UI would. Everything that can run without moving the clock runs before the
      * next event is dispatched, as it would between two taps.
+     *
+     * It accepts every event of the screen. One whose event handler is not in the test fails here, as it
+     * would in the app.
+     *
+     * @throws IllegalStateException when an event has no event handler in the test.
      */
     public fun dispatch(vararg events: E) {
         events.forEach { event ->

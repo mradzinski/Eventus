@@ -33,11 +33,11 @@ sealed interface TasksEvent : UiEvent {
 Each screen then names its own part of the type, in its handler interface and in its view model:
 
 ```kotlin
-interface TaskListHandler<E : TasksEvent.List> : EventHandler<E, TaskListUiState, TaskListEffect>
+interface TaskListHandler<E : TasksEvent.List> :
+    EventHandler<E, TasksEvent.List, TaskListUiState, TaskListEffect>
 
-interface TaskEditorHandler<E : TasksEvent.Editor> : EventHandler<E, TaskEditorUiState, TaskEditorEffect>
-
-typealias TaskListStore = ScreenStore<TaskListUiState, TaskListEffect>
+interface TaskEditorHandler<E : TasksEvent.Editor> :
+    EventHandler<E, TasksEvent.Editor, TaskEditorUiState, TaskEditorEffect>
 
 class TaskListViewModel(
     handlers: Collection<TaskListHandler<*>>,
@@ -57,7 +57,11 @@ class OnRefreshHandler(private val tasks: TaskRepository) : TaskListHandler<Task
 
     override val eventType = TasksEvent.List.OnRefresh::class
 
-    override suspend fun handle(event: TasksEvent.List.OnRefresh, store: TaskListStore) { /* … */ }
+    override suspend fun handle(
+        event: TasksEvent.List.OnRefresh,
+        state: UiStateStore<TaskListUiState>,
+        forwarder: EventForwarder<TasksEvent.List, TaskListEffect>,
+    ) { /* … */ }
 }
 ```
 

@@ -2,11 +2,12 @@ package io.github.mradzinski.eventus.test
 
 import io.github.mradzinski.eventus.DispatchStrategy
 import io.github.mradzinski.eventus.ErrorHandler
+import io.github.mradzinski.eventus.EventForwarder
 import io.github.mradzinski.eventus.EventHandler
-import io.github.mradzinski.eventus.ScreenStore
 import io.github.mradzinski.eventus.UiEffect
 import io.github.mradzinski.eventus.UiEvent
 import io.github.mradzinski.eventus.UiState
+import io.github.mradzinski.eventus.UiStateStore
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -51,9 +52,11 @@ internal sealed interface TestEvent : UiEvent {
     data object OnDeleteClick : OnChangeClick
 }
 
-internal typealias TestStore = ScreenStore<TestState, TestEffect>
+internal typealias TestStore = UiStateStore<TestState>
 
-internal interface TestHandler<E : TestEvent> : EventHandler<E, TestState, TestEffect>
+internal typealias TestForwarder = EventForwarder<TestEvent, TestEffect>
+
+internal interface TestHandler<E : TestEvent> : EventHandler<E, TestEvent, TestState, TestEffect>
 
 internal class FakeRepository {
 
@@ -92,13 +95,17 @@ internal class OnRefreshHandler(private val repository: FakeRepository) : TestHa
     override val eventType = TestEvent.OnRefresh::class
     override val strategy = DispatchStrategy.DropIfAlreadyRunning<TestEvent.OnRefresh>()
 
-    override suspend fun handle(event: TestEvent.OnRefresh, store: TestStore) {
-        store.update { it.copy(loading = true) }
+    override suspend fun handle(
+        event: TestEvent.OnRefresh,
+        state: TestStore,
+        forwarder: TestForwarder,
+    ) {
+        state.update { it.copy(loading = true) }
 
         try {
             repository.refresh()
         } finally {
-            store.update { it.copy(loading = false) }
+            state.update { it.copy(loading = false) }
         }
     }
 }
@@ -108,8 +115,12 @@ internal class OnScreenOpenedHandler(private val repository: FakeRepository) : T
 
     override val eventType = TestEvent.OnScreenOpened::class
 
-    override suspend fun handle(event: TestEvent.OnScreenOpened, store: TestStore) {
-        repository.items.collect { items -> store.update { it.copy(items = items) } }
+    override suspend fun handle(
+        event: TestEvent.OnScreenOpened,
+        state: TestStore,
+        forwarder: TestForwarder,
+    ) {
+        repository.items.collect { items -> state.update { it.copy(items = items) } }
     }
 }
 
@@ -119,14 +130,18 @@ internal class OnQueryChangeHandler(private val repository: FakeRepository) : Te
     override val eventType = TestEvent.OnQueryChange::class
     override val strategy = DispatchStrategy.Latest<TestEvent.OnQueryChange>()
 
-    override suspend fun handle(event: TestEvent.OnQueryChange, store: TestStore) {
-        store.update { it.copy(query = event.query, loading = true) }
+    override suspend fun handle(
+        event: TestEvent.OnQueryChange,
+        state: TestStore,
+        forwarder: TestForwarder,
+    ) {
+        state.update { it.copy(query = event.query, loading = true) }
 
         try {
             delay(SEARCH_DELAY_MILLIS.milliseconds)
             repository.searched += event.query
         } finally {
-            store.update { it.copy(loading = false) }
+            state.update { it.copy(loading = false) }
         }
     }
 
@@ -140,8 +155,12 @@ internal class OnItemClickHandler : TestHandler<TestEvent.OnItemClick> {
 
     override val eventType = TestEvent.OnItemClick::class
 
-    override suspend fun handle(event: TestEvent.OnItemClick, store: TestStore) {
-        store.emit(TestEffect.Opened(event.id))
+    override suspend fun handle(
+        event: TestEvent.OnItemClick,
+        state: TestStore,
+        forwarder: TestForwarder,
+    ) {
+        forwarder.emit(TestEffect.Opened(event.id))
     }
 }
 
@@ -149,7 +168,11 @@ internal class FailingItemClickHandler : TestHandler<TestEvent.OnItemClick> {
 
     override val eventType = TestEvent.OnItemClick::class
 
-    override suspend fun handle(event: TestEvent.OnItemClick, store: TestStore): Unit = error("no ${event.id}")
+    override suspend fun handle(
+        event: TestEvent.OnItemClick,
+        state: TestStore,
+        forwarder: TestForwarder,
+    ): Unit = error("no ${event.id}")
 }
 
 internal val oneChangeAtATime = DispatchStrategy.DropIfAlreadyRunning<TestEvent.OnChangeClick>()
@@ -159,9 +182,13 @@ internal class OnSaveClickHandler : TestHandler<TestEvent.OnSaveClick> {
     override val eventType = TestEvent.OnSaveClick::class
     override val strategy = oneChangeAtATime
 
-    override suspend fun handle(event: TestEvent.OnSaveClick, store: TestStore) {
+    override suspend fun handle(
+        event: TestEvent.OnSaveClick,
+        state: TestStore,
+        forwarder: TestForwarder,
+    ) {
         delay(SAVE_MILLIS.milliseconds)
-        store.emit(TestEffect.Saved)
+        forwarder.emit(TestEffect.Saved)
     }
 
     companion object {
@@ -175,8 +202,12 @@ internal class OnDeleteClickHandler : TestHandler<TestEvent.OnDeleteClick> {
     override val eventType = TestEvent.OnDeleteClick::class
     override val strategy = oneChangeAtATime
 
-    override suspend fun handle(event: TestEvent.OnDeleteClick, store: TestStore) {
-        store.update { it.copy(items = emptyList()) }
+    override suspend fun handle(
+        event: TestEvent.OnDeleteClick,
+        state: TestStore,
+        forwarder: TestForwarder,
+    ) {
+        state.update { it.copy(items = emptyList()) }
     }
 }
 
@@ -185,8 +216,12 @@ internal class OptimisticSaveHandler : TestHandler<TestEvent.OnSaveClick> {
 
     override val eventType = TestEvent.OnSaveClick::class
 
-    override suspend fun handle(event: TestEvent.OnSaveClick, store: TestStore) {
-        store.updateOptimistically(
+    override suspend fun handle(
+        event: TestEvent.OnSaveClick,
+        state: TestStore,
+        forwarder: TestForwarder,
+    ) {
+        state.updateOptimistically(
             stateUpdate = { it.copy(query = "saved") },
             stateIfFailed = { it.copy(query = "") },
         ) {
@@ -199,11 +234,15 @@ internal class LoadElsewhereHandler(private val repository: FakeRepository) : Te
 
     override val eventType = TestEvent.OnRefresh::class
 
-    override suspend fun handle(event: TestEvent.OnRefresh, store: TestStore) {
+    override suspend fun handle(
+        event: TestEvent.OnRefresh,
+        state: TestStore,
+        forwarder: TestForwarder,
+    ) {
         val items = repository.loadElsewhere()
 
-        store.update { it.copy(items = items) }
-        store.emit(TestEffect.Saved)
+        state.update { it.copy(items = items) }
+        forwarder.emit(TestEffect.Saved)
     }
 }
 
@@ -211,8 +250,11 @@ internal class FailElsewhereHandler : TestHandler<TestEvent.OnSaveClick> {
 
     override val eventType = TestEvent.OnSaveClick::class
 
-    override suspend fun handle(event: TestEvent.OnSaveClick, store: TestStore): Unit =
-        withContext(Dispatchers.Default) { error("the disk is full") }
+    override suspend fun handle(
+        event: TestEvent.OnSaveClick,
+        state: TestStore,
+        forwarder: TestForwarder,
+    ): Unit = withContext(Dispatchers.Default) { error("the disk is full") }
 }
 
 /** Never returns: it follows items that are loaded on another thread. */
@@ -220,10 +262,14 @@ internal class WatchElsewhereHandler(private val repository: FakeRepository) : T
 
     override val eventType = TestEvent.OnScreenOpened::class
 
-    override suspend fun handle(event: TestEvent.OnScreenOpened, store: TestStore) {
+    override suspend fun handle(
+        event: TestEvent.OnScreenOpened,
+        state: TestStore,
+        forwarder: TestForwarder,
+    ) {
         repository
             .watchElsewhere()
-            .collect { items -> store.update { it.copy(items = items) } }
+            .collect { items -> state.update { it.copy(items = items) } }
 
         awaitCancellation()
     }
@@ -237,7 +283,11 @@ internal class NeverReturnsHandler : TestHandler<TestEvent.OnScreenOpened> {
 
     override val eventType = TestEvent.OnScreenOpened::class
 
-    override suspend fun handle(event: TestEvent.OnScreenOpened, store: TestStore) {
+    override suspend fun handle(
+        event: TestEvent.OnScreenOpened,
+        state: TestStore,
+        forwarder: TestForwarder,
+    ) {
         started = true
 
         try {
@@ -253,9 +303,10 @@ internal class MessageErrorHandler : ErrorHandler<TestEvent, TestState, TestEffe
     override suspend fun handle(
         event: TestEvent,
         error: Throwable,
-        store: TestStore,
+        state: TestStore,
+        forwarder: TestForwarder,
     ) {
-        store.update { it.copy(message = error.message) }
-        store.emit(TestEffect.Opened("error"))
+        state.update { it.copy(message = error.message) }
+        forwarder.emit(TestEffect.Opened("error"))
     }
 }

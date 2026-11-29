@@ -2,6 +2,8 @@ package io.github.mradzinski.eventus.sample.taskeditor
 
 import dev.zacsweers.metro.Inject
 import io.github.mradzinski.eventus.ErrorHandler
+import io.github.mradzinski.eventus.EventForwarder
+import io.github.mradzinski.eventus.UiStateStore
 import io.github.mradzinski.eventus.sample.ui.toFailureReason
 
 /**
@@ -15,8 +17,9 @@ class TaskEditorErrorHandler : ErrorHandler<TaskEditorEvent, TaskEditorUiState, 
     override suspend fun handle(
         event: TaskEditorEvent,
         error: Throwable,
-        store: TaskEditorStore,
+        state: UiStateStore<TaskEditorUiState>,
+        forwarder: EventForwarder<TaskEditorEvent, TaskEditorEffect>,
     ) {
-        store.emit(TaskEditorEffect.ShowFailure(error.toFailureReason()))
+        forwarder.emit(TaskEditorEffect.ShowFailure(error.toFailureReason()))
     }
 }

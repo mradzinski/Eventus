@@ -1,10 +1,14 @@
 package io.github.mradzinski.eventus.sample.tasklist.handlers
 
 import io.github.mradzinski.eventus.DispatchStrategy
+import io.github.mradzinski.eventus.EventForwarder
+import io.github.mradzinski.eventus.UiStateStore
 import io.github.mradzinski.eventus.sample.domain.TaskRepository
+import io.github.mradzinski.eventus.sample.tasklist.TaskListEffect
+import io.github.mradzinski.eventus.sample.tasklist.TaskListEvent
 import io.github.mradzinski.eventus.sample.tasklist.TaskListEvent.OnTaskDoneChange
 import io.github.mradzinski.eventus.sample.tasklist.TaskListHandler
-import io.github.mradzinski.eventus.sample.tasklist.TaskListStore
+import io.github.mradzinski.eventus.sample.tasklist.TaskListUiState
 
 /**
  * Ticks or unticks a task. The tick shows at once, and goes away again if it could not be saved, but
@@ -20,7 +24,11 @@ class OnTaskDoneChangeHandler(private val tasks: TaskRepository) : TaskListHandl
     override val eventType = OnTaskDoneChange::class
     override val strategy = DispatchStrategy.Latest<OnTaskDoneChange> { it.taskId }
 
-    override suspend fun handle(event: OnTaskDoneChange, store: TaskListStore) {
+    override suspend fun handle(
+        event: OnTaskDoneChange,
+        state: UiStateStore<TaskListUiState>,
+        forwarder: EventForwarder<TaskListEvent, TaskListEffect>,
+    ) {
         tasks.setDone(id = event.taskId, done = event.done)
     }
 }

@@ -21,8 +21,12 @@ class OnScreenOpenedHandler(
     override val eventType = OnScreenOpened::class
     override val strategy = DispatchStrategy.Latest<OnScreenOpened>()   // sent again, it starts over; it never runs twice
 
-    override suspend fun handle(event: OnScreenOpened, store: ScreenStore<TaskListUiState, TaskListEffect>) {
-        tasks.observeTasks().collect { loaded -> store.update { it.copy(tasks = loaded) } }
+    override suspend fun handle(
+        event: OnScreenOpened,
+        state: UiStateStore<TaskListUiState>,
+        forwarder: EventForwarder<TaskListEvent, TaskListEffect>,
+    ) {
+        tasks.observeTasks().collect { loaded -> state.update { it.copy(tasks = loaded) } }
     }
 }
 
@@ -62,10 +66,14 @@ class OnVisibilityChangeHandler(
     override val eventType = OnVisibilityChange::class
     override val strategy = DispatchStrategy.Latest<OnVisibilityChange>()
 
-    override suspend fun handle(event: OnVisibilityChange, store: ScreenStore<ChatUiState, ChatEffect>) {
+    override suspend fun handle(
+        event: OnVisibilityChange,
+        state: UiStateStore<ChatUiState>,
+        forwarder: EventForwarder<ChatEvent, ChatEffect>,
+    ) {
         if (!event.visible) return   // the run that was reading the socket is already cancelled
 
-        socket.messages().collect { message -> store.update { it.copy(messages = it.messages + message) } }
+        socket.messages().collect { message -> state.update { it.copy(messages = it.messages + message) } }
     }
 }
 ```

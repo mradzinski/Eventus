@@ -2,14 +2,15 @@ package io.github.mradzinski.eventus.internal
 
 import io.github.mradzinski.eventus.Dispatch
 import io.github.mradzinski.eventus.ErrorHandler
+import io.github.mradzinski.eventus.EventForwarder
 import io.github.mradzinski.eventus.EventHandler
 import io.github.mradzinski.eventus.EventRouter
 import io.github.mradzinski.eventus.RouterObserver
 import io.github.mradzinski.eventus.RouterTrace
-import io.github.mradzinski.eventus.ScreenStore
 import io.github.mradzinski.eventus.UiEffect
 import io.github.mradzinski.eventus.UiEvent
 import io.github.mradzinski.eventus.UiState
+import io.github.mradzinski.eventus.UiStateStore
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
@@ -30,20 +31,22 @@ import kotlinx.coroutines.launch
 internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
     scope: CoroutineScope,
     initialState: S,
-    handlers: Collection<EventHandler<*, S, F>>,
+    handlers: Collection<EventHandler<*, E, S, F>>,
     private val errorHandler: ErrorHandler<E, S, F>?,
     observer: RouterObserver<E>? = null,
 ) : EventRouter<E, S, F> {
 
-    private val store = ScreenStore<S, F>(initialState)
+    private val store = UiStateStore(initialState)
+
+    private val emitted = Effects<F>()
 
     override val state: StateFlow<S>
-        get() = store.state
+        get() = store.flow
 
     override val effects: Flow<F>
-        get() = store.effects
+        get() = emitted.flow
 
-    private val handlers: Map<KClass<*>, EventHandler<*, S, F>> = handlers
+    private val handlers: Map<KClass<*>, EventHandler<*, E, S, F>> = handlers
         .groupBy { it.eventType }
         .mapValues { (type, registered) ->
             check(registered.size == 1) {
@@ -84,22 +87,18 @@ internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
     internal val trackedRunCount: Int
         get() = synchronized(lock) { active.size }
 
-    /**
-     * Dispatches an event dispatched with [ScreenStore.dispatch]. The store does not know the screen's event
-     * type, so an event of another screen can arrive here; it has no handler and fails as any such
-     * event does.
-     */
-    @Suppress("UNCHECKED_CAST")
-    private val onDispatch: (UiEvent) -> Job = { event -> dispatch(event as E) }
-
-    /** The store every event handler receives when there is no observer. */
-    private val routed = store.routedBy(onDispatch = onDispatch)
+    /** The forwarder every event handler receives when there is no observer. */
+    private val sharedForwarder = RouterForwarder(effects = emitted, onDispatch = ::dispatch)
 
     /** A job that has already ended, returned for an event that was ignored. */
     private val notRun: Job = Job().also { it.complete() }
 
     override fun onEvent(event: E) {
         dispatch(event)
+    }
+
+    override fun EventRouter<E, S, F>.updateState(transform: (S) -> S) {
+        store.update(transform)
     }
 
     private fun dispatch(event: E): Job {
@@ -116,10 +115,10 @@ internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
         }
     }
 
-    private fun handlerFor(event: E): EventHandler<E, S, F> {
+    private fun handlerFor(event: E): EventHandler<E, E, S, F> {
         // The handler was registered under the event's own class, so it accepts the event.
         @Suppress("UNCHECKED_CAST")
-        val handler = handlers[event::class] as EventHandler<E, S, F>?
+        val handler = handlers[event::class] as EventHandler<E, E, S, F>?
 
         return checkNotNull(handler) { "No handler registered for ${event::class.simpleName}" }
     }
@@ -131,7 +130,7 @@ internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
      */
     private fun decide(
         event: E,
-        handler: EventHandler<E, S, F>,
+        handler: EventHandler<E, E, S, F>,
         active: List<UiEvent>,
     ): Dispatch? {
         // Everything thrown is caught, an Error such as the one of TODO() too, to be thrown again where it
@@ -156,17 +155,19 @@ internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
      */
     private fun carryOut(
         event: E,
-        handler: EventHandler<E, S, F>,
+        handler: EventHandler<E, E, S, F>,
         dispatch: Dispatch,
         version: Int,
     ): Job? {
+        val namedEvents = dispatch.namedEvents()
         var named = emptyList<ActiveRun<E>>()
         var batch: ArrayList<RouterTrace<E>>? = null
 
         val run = synchronized(lock) {
             if (this.version != version) return null
 
-            named = runsNamedBy(dispatch)
+            // By equality, so two equal events that are both active are both named. Most answers name none.
+            if (namedEvents.isNotEmpty()) named = active.filter { it.event in namedEvents }
 
             // Numbered and queued under the lock, so decisions are reported in the order they were made.
             val number = if (reports == null) 0 else ++lastNumber
@@ -200,26 +201,12 @@ internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
         return run.job
     }
 
-    /** The active runs of the events that [dispatch] names, by equality. Called with the lock held. */
-    private fun runsNamedBy(dispatch: Dispatch): List<ActiveRun<E>> {
-        val events = when (dispatch) {
-            is Dispatch.Run -> return emptyList()
-            is Dispatch.Ignore -> return emptyList()
-            is Dispatch.WaitFor -> dispatch.events
-            is Dispatch.Replace -> dispatch.events
-        }
-
-        val named = events.toSet()
-
-        return active.filter { it.event in named }
-    }
-
     /**
      * Creates the job of [run] without starting it, so that no handler code runs while the lock is
      * held. It first waits for the runs before it to end: see [ActiveRun.awaitEarlierRuns].
      */
-    private fun newRun(run: ActiveRun<E>, handler: EventHandler<E, S, F>): Job {
-        val store = storeOf(run)
+    private fun newRun(run: ActiveRun<E>, handler: EventHandler<E, E, S, F>): Job {
+        val forwarder = forwarderOf(run)
 
         return scope.launch(context = errorContext(run), start = CoroutineStart.LAZY) {
             run.awaitEarlierRuns()
@@ -233,12 +220,12 @@ internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
             }
 
             try {
-                handler.handle(run.event, store)
+                handler.handle(run.event, store, forwarder)
             } catch (@Suppress("TooGenericExceptionCaught") error: Throwable) {
                 // Every failure of an event handler is the error handler's to see, whatever its type.
                 if (error is CancellationException || errorHandler == null) throw error
 
-                errorHandler.handle(run.event, error, store)
+                errorHandler.handle(run.event, error, store, forwarder)
                 run.handled = error
 
                 throw error
@@ -247,14 +234,14 @@ internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
     }
 
     /**
-     * The store that the handler of [run] and the error handler receive. It dispatches events to this
+     * The forwarder that the handler of [run] and the error handler receive. It dispatches events to this
      * router. With an observer each run gets its own, so each effect can be reported with the event it
      * came from.
      */
-    private fun storeOf(run: ActiveRun<E>): ScreenStore<S, F> {
-        val reports = reports ?: return routed
+    private fun forwarderOf(run: ActiveRun<E>): EventForwarder<E, F> {
+        val reports = reports ?: return sharedForwarder
 
-        return store.routedBy(onDispatch = onDispatch) { effect ->
+        return RouterForwarder(effects = emitted, onDispatch = ::dispatch) { effect ->
             val report = RouterTrace.EffectEmitted(run.event, run.number, effect)
 
             reports.deliver(
@@ -352,4 +339,12 @@ internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
     }
 
     private class Snapshot(val events: List<UiEvent>, val version: Int)
+}
+
+/** The events that this answer names: those to wait for, or those to replace. */
+private fun Dispatch.namedEvents(): Set<UiEvent> = when (this) {
+    is Dispatch.Run -> emptySet()
+    is Dispatch.Ignore -> emptySet()
+    is Dispatch.WaitFor -> events.toSet()
+    is Dispatch.Replace -> events.toSet()
 }

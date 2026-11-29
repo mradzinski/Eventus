@@ -1,8 +1,8 @@
 # Dispatching an event from a handler
 
 Handling one event often has to start another. Adding an item to a cart opens the cart and then
-refreshes its total. A failed request signs the user out. The store dispatches the second event
-with `dispatch`:
+refreshes its total. A failed request signs the user out. The forwarder dispatches the second
+event with `dispatch`:
 
 ```kotlin
 class OnAddToCartHandler(
@@ -11,11 +11,15 @@ class OnAddToCartHandler(
 
     override val eventType = OnAddToCart::class
 
-    override suspend fun handle(event: OnAddToCart, store: CartStore) {
+    override suspend fun handle(
+        event: OnAddToCart,
+        state: UiStateStore<CartUiState>,
+        forwarder: EventForwarder<CartEvent, CartEffect>,
+    ) {
         cart.add(event.item)
 
-        store.emit(CartEffect.OpenCart)
-        store.dispatch(OnCartRefresh)
+        forwarder.emit(CartEffect.OpenCart)
+        forwarder.dispatch(OnCartRefresh)
     }
 }
 ```
@@ -39,11 +43,15 @@ dispatched it goes on at once. To go on only after the second event has been han
 join the job:
 
 ```kotlin
-override suspend fun handle(event: OnAddToCart, store: CartStore) {
+override suspend fun handle(
+    event: OnAddToCart,
+    state: UiStateStore<CartUiState>,
+    forwarder: EventForwarder<CartEvent, CartEffect>,
+) {
     cart.add(event.item)
 
-    store.dispatch(OnCartRefresh).join()
-    store.emit(CartEffect.OpenCart)       // the total is already up to date
+    forwarder.dispatch(OnCartRefresh).join()
+    forwarder.emit(CartEffect.OpenCart)       // the total is already up to date
 }
 ```
 
@@ -55,19 +63,24 @@ events that share `Sequential`. Each would wait for the other, and neither would
 
 ## Dispatching from an error handler
 
-An error handler receives the same store, so it dispatches an event the same way:
+An error handler receives a forwarder too, so it dispatches an event the same way:
 
 ```kotlin
 class CartErrorHandler : ErrorHandler<CartEvent, CartUiState, CartEffect> {
 
-    override suspend fun handle(event: CartEvent, error: Throwable, store: CartStore) {
+    override suspend fun handle(
+        event: CartEvent,
+        error: Throwable,
+        state: UiStateStore<CartUiState>,
+        forwarder: EventForwarder<CartEvent, CartEffect>,
+    ) {
         if (error is SessionExpiredException) {
-            store.dispatch(OnSignOut)
+            forwarder.dispatch(OnSignOut)
 
             return
         }
 
-        store.emit(CartEffect.ShowFailure(error.toFailureReason()))
+        forwarder.emit(CartEffect.ShowFailure(error.toFailureReason()))
     }
 }
 ```
@@ -84,14 +97,14 @@ recover; a failure that only needs a message still goes to the error handler, as
 ## What you can rely on
 
 - **The event belongs to the same screen.** `dispatch` reaches the router that called the event
-  handler, and no other. See [reaching another screen](reaching-another-screen.md) for the ways across.
+  handler, and no other, and another screen's event does not compile. See
+  [reaching another screen](reaching-another-screen.md) for the ways across.
 - **An event with no event handler throws from `dispatch`**, with the same message `onEvent` gives.
   The event that dispatched it then fails, and that failure goes to the error handler.
 - **A dispatched event does not depend on the event that dispatched it.** It keeps running when
   that event ends, fails or is replaced.
 - **Nothing stops two events from dispatching each other.** If each dispatches the other without a
   condition, they go on until the router's scope is cancelled.
-- **A store you create yourself cannot dispatch.** It belongs to no router, so `dispatch` throws.
 
 ## Reusing logic between event handlers
 
@@ -107,10 +120,14 @@ recover; a failure that only needs a message still goes to the error handler, as
 >
 >     override val eventType = OnAddToCart::class
 >
->     override suspend fun handle(event: OnAddToCart, store: CartStore) {
+>     override suspend fun handle(
+>         event: OnAddToCart,
+>         state: UiStateStore<CartUiState>,
+>         forwarder: EventForwarder<CartEvent, CartEffect>,
+>     ) {
 >         cart.add(event.item)
 >
->         store.dispatch(OnCartRefresh)
+>         forwarder.dispatch(OnCartRefresh)
 >     }
 > }
 > ```
@@ -127,10 +144,14 @@ recover; a failure that only needs a message still goes to the error handler, as
 >
 >     override val eventType = OnAddToCart::class
 >
->     override suspend fun handle(event: OnAddToCart, store: CartStore) {
+>     override suspend fun handle(
+>         event: OnAddToCart,
+>         state: UiStateStore<CartUiState>,
+>         forwarder: EventForwarder<CartEvent, CartEffect>,
+>     ) {
 >         cart.add(event.item)
 >
->         refresh.handle(OnCartRefresh, store)
+>         refresh.handle(OnCartRefresh, state, forwarder)
 >     }
 > }
 > ```

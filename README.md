@@ -169,23 +169,28 @@ sealed interface CounterEffect : UiEffect {
 **2. Write one event handler for each event.** Start with the screen's handler interface. It names
 the screen's event, state and effect types once, every event handler of the screen implements it,
 and the view model asks for its event handlers. An event handler takes what it really depends on in
-its constructor. The screen's state and effects come in with each call, as the `store`.
+its constructor. Two things come in with each call: the screen's `state`, to read and update, and a
+`forwarder`, which emits an effect to the UI or dispatches another event.
 
 ```kotlin
 import io.github.mradzinski.eventus.DispatchStrategy
+import io.github.mradzinski.eventus.EventForwarder
 import io.github.mradzinski.eventus.EventHandler
-import io.github.mradzinski.eventus.ScreenStore
+import io.github.mradzinski.eventus.UiStateStore
 
-interface CounterHandler<E : CounterEvent> : EventHandler<E, CounterUiState, CounterEffect>
-
-typealias CounterStore = ScreenStore<CounterUiState, CounterEffect>
+interface CounterHandler<E : CounterEvent> :
+    EventHandler<E, CounterEvent, CounterUiState, CounterEffect>
 
 class OnIncrementClickHandler : CounterHandler<CounterEvent.OnIncrementClick> {
 
     override val eventType = CounterEvent.OnIncrementClick::class
 
-    override suspend fun handle(event: CounterEvent.OnIncrementClick, store: CounterStore) {
-        store.update { it.copy(count = it.count + 1) }
+    override suspend fun handle(
+        event: CounterEvent.OnIncrementClick,
+        state: UiStateStore<CounterUiState>,
+        forwarder: EventForwarder<CounterEvent, CounterEffect>,
+    ) {
+        state.update { it.copy(count = it.count + 1) }
     }
 }
 
@@ -198,9 +203,13 @@ class OnSaveClickHandler(
     // A second tap on Save is ignored while a save is running.
     override val strategy = DispatchStrategy.DropIfAlreadyRunning<CounterEvent.OnSaveClick>()
 
-    override suspend fun handle(event: CounterEvent.OnSaveClick, store: CounterStore) {
-        counters.save(store.current.count)   // throws when it fails: the screen's ErrorHandler takes it
-        store.emit(CounterEffect.Saved)
+    override suspend fun handle(
+        event: CounterEvent.OnSaveClick,
+        state: UiStateStore<CounterUiState>,
+        forwarder: EventForwarder<CounterEvent, CounterEffect>,
+    ) {
+        counters.save(state.current.count)   // throws when it fails: the screen's ErrorHandler takes it
+        forwarder.emit(CounterEffect.Saved)
     }
 }
 ```
@@ -226,7 +235,9 @@ class CounterViewModel(
         scope = scope,
         initialState = CounterUiState(),
         handlers = handlers,
-        errorHandler = { _, error, store -> store.emit(CounterEffect.ShowFailure(error.toFailureReason())) },
+        errorHandler = { _, error, _, forwarder ->
+            forwarder.emit(CounterEffect.ShowFailure(error.toFailureReason()))
+        },
     )
 ```
 
@@ -302,13 +313,14 @@ Each topic has a page of its own in [`docs/`](docs). They are listed with what m
 | [Handling failures](https://mradzinski.github.io/Eventus/handling-failures/) | Where an event handler's exception goes, and how to turn it into something the UI can show. |
 | [Keeping work running](https://mradzinski.github.io/Eventus/keeping-work-running/) | Event handlers that never return, such as one that collects a flow, and how long they last. |
 | [Testing](https://mradzinski.github.io/Eventus/testing/) | The `eventus-test` artifact: testing event handlers in one call, failures, waits, work on another thread, and a view model. |
-| [Emitting an effect](https://mradzinski.github.io/Eventus/emitting-an-effect/) | Asking the UI to do something once, from an event handler or an error handler, and what the store guarantees. |
+| [Emitting an effect](https://mradzinski.github.io/Eventus/emitting-an-effect/) | Asking the UI to do something once, from an event handler or an error handler, and what the router guarantees. |
 | [Choosing between an effect and state](https://mradzinski.github.io/Eventus/choosing-between-an-effect-and-state/) | How to decide whether something is an effect or part of the state. |
 | [Navigating](https://mradzinski.github.io/Eventus/navigating/) | Navigating as an effect that carries only an id. |
 | [Debouncing](https://mradzinski.github.io/Eventus/debouncing/) | Waiting until the user has stopped typing before doing the expensive part. |
 | [Updating the state optimistically](https://mradzinski.github.io/Eventus/updating-the-state-optimistically/) | Showing a result at once and putting it back if the work fails. |
 | [Dispatching an event from a handler](https://mradzinski.github.io/Eventus/dispatching-an-event-from-a-handler/) | Starting a second event from an event handler or an error handler, and waiting for it. |
 | [Reaching another screen](https://mradzinski.github.io/Eventus/reaching-another-screen/) | How one screen affects another without an event bus. |
+| [Migrating a view model gradually](https://mradzinski.github.io/Eventus/migrating-a-view-model-gradually/) | Moving a view model to Eventus one function at a time, with `updateState` for the functions not moved yet. |
 | [Choosing the coroutine scope](https://mradzinski.github.io/Eventus/choosing-the-coroutine-scope/) | Which scope the router runs in, who cancels it, and threads. |
 | [Logging events](https://mradzinski.github.io/Eventus/logging-events/) | Having the router report what it does with each event: ignored, replaced, waiting, started, the effects it emitted and how it ended. One line gives a log, and a test can check the reports. |
 | [Structuring the events of a feature](https://mradzinski.github.io/Eventus/structuring-the-events-of-a-feature/) | One event type for a feature with several screens, with a sealed type for each screen inside it. |

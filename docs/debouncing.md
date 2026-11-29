@@ -11,12 +11,16 @@ class OnSearchChangeHandler(
     override val eventType = OnSearchChange::class
     override val strategy = DispatchStrategy.Latest<OnSearchChange>()
 
-    override suspend fun handle(event: OnSearchChange, store: ScreenStore<TaskListUiState, TaskListEffect>) {
+    override suspend fun handle(
+        event: OnSearchChange,
+        state: UiStateStore<TaskListUiState>,
+        forwarder: EventForwarder<TaskListEvent, TaskListEffect>,
+    ) {
         delay(300.milliseconds)                          // a new keystroke cancels the run here
 
         val results = tasks.search(event.query)          // only the last keystroke gets this far
 
-        store.update { it.copy(query = event.query, results = results) }
+        state.update { it.copy(query = event.query, results = results) }
     }
 }
 ```
@@ -41,7 +45,7 @@ the old run then goes on and stores its stale result. Check before storing in th
 val results = tasks.search(event.query)
 
 currentCoroutineContext().ensureActive()   // stops here if a newer event has cancelled this run
-store.update { it.copy(query = event.query, results = results) }
+state.update { it.copy(query = event.query, results = results) }
 ```
 
 Two things to get right:

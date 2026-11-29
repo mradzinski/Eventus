@@ -140,10 +140,14 @@ Event handlers then stay simple:
 > **Do:** call the repository and let it choose where its work runs.
 >
 > ```kotlin
-> override suspend fun handle(event: OnNoteOpened, store: NoteStore) {
+> override suspend fun handle(
+>     event: OnNoteOpened,
+>     state: UiStateStore<NoteUiState>,
+>     forwarder: EventForwarder<NoteEvent, NoteEffect>,
+> ) {
 >     val note = notes.load(event.id)
 >
->     store.update { it.copy(note = note) }
+>     state.update { it.copy(note = note) }
 > }
 > ```
 
@@ -152,10 +156,14 @@ Event handlers then stay simple:
 > to remember it, and a test could not replace it.
 >
 > ```kotlin
-> override suspend fun handle(event: OnNoteOpened, store: NoteStore) {
+> override suspend fun handle(
+>     event: OnNoteOpened,
+>     state: UiStateStore<NoteUiState>,
+>     forwarder: EventForwarder<NoteEvent, NoteEffect>,
+> ) {
 >     val note = withContext(Dispatchers.IO) { notes.load(event.id) }
 >
->     store.update { it.copy(note = note) }
+>     state.update { it.copy(note = note) }
 > }
 > ```
 

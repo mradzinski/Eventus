@@ -224,19 +224,23 @@ class ThreadSafetyTest {
 
     /** Logs and shows the id of each event and counts it off [handled]. */
     private class CountingHandler(override val strategy: DispatchStrategy<Run>, private val handled: CountDownLatch) :
-        EventHandler<Run, TestState, TestEffect> {
+        EventHandler<Run, TestEvent, TestState, TestEffect> {
 
         override val eventType = Run::class
 
-        override suspend fun handle(event: Run, store: TestStore) {
-            store.log(event.id)
-            store.emit(Shown(event.id))
+        override suspend fun handle(
+            event: Run,
+            state: TestStore,
+            forwarder: TestForwarder,
+        ) {
+            state.log(event.id)
+            forwarder.emit(Shown(event.id))
             handled.countDown()
         }
     }
 
     /** Records the highest number of runs that were active at the same moment. */
-    private class OverlapHandler : EventHandler<Run, TestState, TestEffect> {
+    private class OverlapHandler : EventHandler<Run, TestEvent, TestState, TestEffect> {
 
         val mostAtOnce = AtomicInteger(0)
 
@@ -245,7 +249,11 @@ class ThreadSafetyTest {
         override val eventType = Run::class
         override val strategy = DispatchStrategy.DropIfAlreadyRunning<Run>()
 
-        override suspend fun handle(event: Run, store: TestStore) {
+        override suspend fun handle(
+            event: Run,
+            state: TestStore,
+            forwarder: TestForwarder,
+        ) {
             val now = active.incrementAndGet()
 
             mostAtOnce.accumulateAndGet(now, ::maxOf)

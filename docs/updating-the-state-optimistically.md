@@ -22,11 +22,15 @@ class OnFavoriteChangeHandler(
     override val eventType = OnFavoriteChange::class
     override val strategy = DispatchStrategy.Sequential<OnFavoriteChange>()
 
-    override suspend fun handle(event: OnFavoriteChange, store: ScreenStore<ProfileUiState, ProfileEffect>) {
-        val profileId = store.current.profileId
-        val favoriteBefore = store.current.favorite
+    override suspend fun handle(
+        event: OnFavoriteChange,
+        state: UiStateStore<ProfileUiState>,
+        forwarder: EventForwarder<ProfileEvent, ProfileEffect>,
+    ) {
+        val profileId = state.current.profileId
+        val favoriteBefore = state.current.favorite
 
-        store.updateOptimistically(
+        state.updateOptimistically(
             stateUpdate = { it.copy(favorite = event.favorite) },      // what the screen shows at once
             stateIfFailed = { it.copy(favorite = favoriteBefore) },    // what it goes back to
         ) {
@@ -71,7 +75,11 @@ override suspend fun setDone(id: Long, done: Boolean) {
 }
 
 // The handler: the default strategy starts every tap at once.
-override suspend fun handle(event: OnTaskDoneChange, store: TaskListStore) {
+override suspend fun handle(
+    event: OnTaskDoneChange,
+    state: UiStateStore<TaskListUiState>,
+    forwarder: EventForwarder<TaskListEvent, TaskListEffect>,
+) {
     tasks.setDone(id = event.taskId, done = event.done)
 }
 ```
@@ -80,7 +88,11 @@ override suspend fun handle(event: OnTaskDoneChange, store: TaskListStore) {
 > **Do:** let the repository show the change, and have the event handler only ask for it.
 >
 > ```kotlin
-> override suspend fun handle(event: OnTaskDoneChange, store: TaskListStore) {
+> override suspend fun handle(
+>     event: OnTaskDoneChange,
+>     state: UiStateStore<TaskListUiState>,
+>     forwarder: EventForwarder<TaskListEvent, TaskListEffect>,
+> ) {
 >     tasks.setDone(id = event.taskId, done = event.done)
 > }
 > ```
@@ -91,8 +103,12 @@ override suspend fun handle(event: OnTaskDoneChange, store: TaskListStore) {
 > value in the middle of the save.
 >
 > ```kotlin
-> override suspend fun handle(event: OnTaskDoneChange, store: TaskListStore) {
->     store.updateOptimistically(
+> override suspend fun handle(
+>     event: OnTaskDoneChange,
+>     state: UiStateStore<TaskListUiState>,
+>     forwarder: EventForwarder<TaskListEvent, TaskListEffect>,
+> ) {
+>     state.updateOptimistically(
 >         stateUpdate = { it.withDone(event.taskId, event.done) },
 >         stateIfFailed = { it.withDone(event.taskId, !event.done) },
 >     ) {

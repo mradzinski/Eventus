@@ -19,6 +19,7 @@ import io.github.mradzinski.eventus.Step
 import io.github.mradzinski.eventus.StepHandler
 import io.github.mradzinski.eventus.TestEffect
 import io.github.mradzinski.eventus.TestEvent
+import io.github.mradzinski.eventus.TestForwarder
 import io.github.mradzinski.eventus.TestHandler
 import io.github.mradzinski.eventus.TestState
 import io.github.mradzinski.eventus.TestStore
@@ -111,7 +112,7 @@ class DefaultEventRouterTest {
     @Test
     fun `a sequential run that fails does not stop the ones after it`() = runTest {
         val errors = mutableListOf<Throwable>()
-        val router = router(FlakyHandler(), errorHandler = { _, error, _ -> errors += error })
+        val router = router(FlakyHandler(), errorHandler = { _, error, _, _ -> errors += error })
 
         router.onEvent(Run("bad"))
         router.onEvent(Run("good"))
@@ -173,11 +174,11 @@ class DefaultEventRouterTest {
         testScheduler.runCurrent()
 
         first.store shouldBeSameInstanceAs second.store
-        first.store?.state shouldBeSameInstanceAs router.state
+        first.store?.flow shouldBeSameInstanceAs router.state
     }
 
     @Test
-    fun `a handler's error reaches the error handler with the event and the store and the screen keeps working`() =
+    fun `a handler's error reaches the error handler with the event and a forwarder and the screen keeps working`() =
         runTest {
             val reported = mutableListOf<TestEvent>()
             val runHandler = RunHandler(DispatchStrategy.Concurrent)
@@ -185,9 +186,9 @@ class DefaultEventRouterTest {
             val router = router(
                 BoomHandler(),
                 runHandler,
-                errorHandler = { event, error, store ->
+                errorHandler = { event, error, _, forwarder ->
                     reported += event
-                    store.emit(Failed(error.message))
+                    forwarder.emit(Failed(error.message))
                 },
             )
 
@@ -233,7 +234,7 @@ class DefaultEventRouterTest {
     fun `a cancelled run is not reported as an error`() = runTest {
         val errors = mutableListOf<Throwable>()
         val handler = RunHandler(DispatchStrategy.Latest<Run>())
-        val router = router(handler, errorHandler = { _, error, _ -> errors += error })
+        val router = router(handler, errorHandler = { _, error, _, _ -> errors += error })
 
         router.onEvent(Run("a"))
         testScheduler.runCurrent()
@@ -507,7 +508,7 @@ class DefaultEventRouterTest {
                 StepHandler(Plus::class, { _, _ -> error("bad strategy") }, gates),
                 StepHandler(Minus::class, DispatchStrategy.Concurrent, gates),
                 context = CoroutineExceptionHandler { _, error -> uncaught += error },
-                errorHandler = { _, error, _ -> reported += error },
+                errorHandler = { _, error, _, _ -> reported += error },
             )
 
             send(router, Plus("a"), Minus("b"))
@@ -651,25 +652,33 @@ class DefaultEventRouterTest {
 
     /** Remembers the store it was last called with. */
     private class CaptureHandler<E : TestEvent>(override val eventType: KClass<E>) :
-        EventHandler<E, TestState, TestEffect> {
+        EventHandler<E, TestEvent, TestState, TestEffect> {
 
         var store: TestStore? = null
 
-        override suspend fun handle(event: E, store: TestStore) {
-            this.store = store
+        override suspend fun handle(
+            event: E,
+            state: TestStore,
+            forwarder: TestForwarder,
+        ) {
+            this.store = state
         }
     }
 
     /** Handles `Run` events in order and fails for the one whose id is "bad". */
-    private class FlakyHandler : EventHandler<Run, TestState, TestEffect> {
+    private class FlakyHandler : EventHandler<Run, TestEvent, TestState, TestEffect> {
 
         override val eventType = Run::class
         override val strategy = DispatchStrategy.Sequential<Run>()
 
-        override suspend fun handle(event: Run, store: TestStore) {
+        override suspend fun handle(
+            event: Run,
+            state: TestStore,
+            forwarder: TestForwarder,
+        ) {
             check(event.id != "bad") { "bad" }
 
-            store.log(event.id)
+            state.log(event.id)
         }
     }
 }

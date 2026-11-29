@@ -24,16 +24,19 @@ Eventus needs no dependency-injection library, and works with any. Two facts mak
 One line per screen pays for itself:
 
 ```kotlin
-interface TaskListHandler<E : TaskListEvent> : EventHandler<E, TaskListUiState, TaskListEffect>
-
-typealias TaskListStore = ScreenStore<TaskListUiState, TaskListEffect>
+interface TaskListHandler<E : TaskListEvent> :
+    EventHandler<E, TaskListEvent, TaskListUiState, TaskListEffect>
 
 class OnRefreshHandler(private val tasks: TaskRepository) : TaskListHandler<OnRefresh> {
 
     override val eventType = OnRefresh::class
     override val strategy = DispatchStrategy.DropIfAlreadyRunning<OnRefresh>()
 
-    override suspend fun handle(event: OnRefresh, store: TaskListStore) { /* … */ }
+    override suspend fun handle(
+        event: OnRefresh,
+        state: UiStateStore<TaskListUiState>,
+        forwarder: EventForwarder<TaskListEvent, TaskListEffect>,
+    ) { /* … */ }
 }
 ```
 
@@ -67,7 +70,7 @@ keeps the event handlers of one screen apart from those of another:
 > handlers of every screen in the app.
 >
 > ```kotlin
-> getAll<EventHandler<*, TaskListUiState, TaskListEffect>>()
+> getAll<EventHandler<*, TaskListEvent, TaskListUiState, TaskListEffect>>()
 > ```
 
 A view model must be cleared when its screen is gone, or its router never stops:

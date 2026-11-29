@@ -10,7 +10,8 @@ terms.
 - [The pieces](#the-pieces)
   - [Event](#event)
   - [Event handler](#event-handler)
-  - [Store](#store)
+  - [State store](#state-store)
+  - [Forwarder](#forwarder)
   - [State](#state)
   - [Effect](#effect)
   - [Router](#router)
@@ -27,22 +28,22 @@ terms.
   - [A view model routes a sealed type that holds exactly the events it handles](#a-view-model-routes-a-sealed-type-that-holds-exactly-the-events-it-handles)
   - [Keep the state immutable](#keep-the-state-immutable)
   - [An event handler holds no state of the screen](#an-event-handler-holds-no-state-of-the-screen)
-  - [The UI never gets the store](#the-ui-never-gets-the-store)
+  - [The UI never gets the state store](#the-ui-never-gets-the-state-store)
   - [Eventus knows nothing about a UI](#eventus-knows-nothing-about-a-ui)
 - [The words these docs use](#the-words-these-docs-use)
 - [Where to go next](#where-to-go-next)
 
 ## The loop
 
-![The loop: the UI sends an event to the router, the router runs its event handler, the event handler updates the state and emits effects through the store, and both go back to the UI](the-loop.svg)
+![The loop: the UI sends an event to the router, the router runs its event handler, the event handler updates the state and emits effects, and both go back to the UI](the-loop.svg)
 
 Take a counter with an Add button:
 
 1. The user taps Add. The UI sends an event: `onEvent(CounterEvent.OnIncrementClick)`.
 2. The router finds the one event handler registered for that event's class and runs it.
-3. The event handler does its job and writes the result to the store:
-   `store.update { it.copy(count = it.count + 1) }`.
-4. The store publishes the new state, and the UI draws it.
+3. The event handler does its job and changes the state:
+   `state.update { it.copy(count = it.count + 1) }`.
+4. The router publishes the new state, and the UI draws it.
 5. If the event handler also has something for the UI to do once, such as showing a message, it emits
    an effect, and the UI performs it.
 
@@ -68,13 +69,14 @@ sealed interface CounterEvent : UiEvent {
 
 The logic for one event. Each event has exactly one event handler, and each event handler is a class
 of its own, with a test of its own. An event handler takes what it depends on in its constructor,
-such as a repository, and receives the event and the store with each call.
+such as a repository. With each call it receives the event, the screen's state store and a forwarder.
 
 Each screen has a handler interface. It names the screen's event, state and effect types once,
 every event handler of the screen implements it, and the view model asks for its event handlers:
 
 ```kotlin
-interface CounterHandler<E : CounterEvent> : EventHandler<E, CounterUiState, CounterEffect>
+interface CounterHandler<E : CounterEvent> :
+    EventHandler<E, CounterEvent, CounterUiState, CounterEffect>
 
 class OnSaveClickHandler(
     private val counters: CounterRepository,
@@ -82,27 +84,38 @@ class OnSaveClickHandler(
 
     override val eventType = CounterEvent.OnSaveClick::class
 
-    override suspend fun handle(event: CounterEvent.OnSaveClick, store: ScreenStore<CounterUiState, CounterEffect>) {
-        counters.save(store.current.count)
-        store.emit(CounterEffect.Saved)
+    override suspend fun handle(
+        event: CounterEvent.OnSaveClick,
+        state: UiStateStore<CounterUiState>,
+        forwarder: EventForwarder<CounterEvent, CounterEffect>,
+    ) {
+        counters.save(state.current.count)
+        forwarder.emit(CounterEffect.Saved)
     }
 }
 ```
 
-### Store
+### State store
 
-Everything an event handler may do to its screen, in one object: a `ScreenStore`. The router creates
-the store and hands it to every event handler. Through the store, an event handler does three things:
+The state of the screen as an event handler receives it: a `UiStateStore`. The router creates the
+store and hands it to every event handler of the screen, so all of them read and change the same
+state. An event handler reads the state with `current` and changes it with `update` or
+[`updateOptimistically`](updating-the-state-optimistically.md).
 
-- **Changes the state.** It reads the state with `current` and changes it with `update` or
-  [`updateOptimistically`](updating-the-state-optimistically.md).
+The store holds the state and nothing else. An event handler receives the store and does not hold it,
+so an event handler keeps nothing between two events.
+
+### Forwarder
+
+What an event handler sends out with: an `EventForwarder`. The router hands one to every event
+handler, next to the state store. Through it, an event handler does two things:
+
 - **Emits an effect**, with [`emit`](emitting-an-effect.md).
 - **Dispatches another event** of the same screen, with
   [`dispatch`](dispatching-an-event-from-a-handler.md).
 
-The store holds the state and the effects. A dispatched event goes to the router that handed out the
-store. The event handler receives the store and does not hold it, so an event handler keeps nothing
-between two events.
+A forwarder carries the event and effect types of its screen, so an effect or an event of another
+screen does not compile.
 
 ### State
 
@@ -116,7 +129,7 @@ data class CounterUiState(val count: Int = 0) : UiState
 ### Effect
 
 Something only the UI can do, once: show a message, navigate, vibrate. An effect implements
-`UiEffect`. The store delivers each effect once, to one collector, and keeps an effect until something
+`UiEffect`. The router delivers each effect once, to one collector, and keeps an effect until something
 collects it. See [emitting an effect](emitting-an-effect.md).
 
 ```kotlin
@@ -135,8 +148,8 @@ UI by delegation, so the view model extends nothing from Eventus.
 ### Error handler
 
 What the screen does when an event handler fails. Event handlers do not catch their own failures;
-they throw, and the router passes every failure to the screen's one `ErrorHandler`, with the event
-and the store. See [handling failures](handling-failures.md).
+they throw, and the router passes every failure to the screen's one `ErrorHandler`, with the event,
+the state store and a forwarder. See [handling failures](handling-failures.md).
 
 ### Dispatch strategy
 
@@ -158,9 +171,10 @@ scope. In a view model, `routerScope()` creates a scope that the view model and 
 | `UiState` | The state of one screen: everything the UI needs to draw it, as one immutable value. |
 | `UiEvent` | Something that happened and must be handled: a tap, a text change, something to report to analytics. |
 | `UiEffect` | Something the UI must do once and then forget: show a message, navigate. |
-| `EventHandler<E, S, F>` | The logic for one event type `E` of a screen whose state is `S` and whose effects are `F`. |
+| `EventHandler<E, RE, S, F>` | The logic for one event type `E` of a screen whose router routes `RE`, whose state is `S` and whose effects are `F`. |
 | `ErrorHandler<E, S, F>` | What the screen does when one of its event handlers fails. One per screen. |
-| `ScreenStore<S, F>` | The state and effects of one screen. The router creates it and hands it to every event handler. |
+| `UiStateStore<S>` | The state of one screen, to read and to change. The router creates it and hands it to every event handler. |
+| `EventForwarder<E, F>` | What an event handler sends out with: it emits an effect, or dispatches another event of the screen. |
 | `EventRouter<E, S, F>` | What the UI sees: `state`, `effects` and `onEvent`. Created by the `EventRouter(...)` function. |
 | `DispatchStrategy<E>` | What the router does with an event `E` while other events are running or waiting. |
 | `Dispatch` | The answer of a strategy: run the event, ignore it, replace other events, or wait for them. |
@@ -250,15 +264,18 @@ A router accepts every event of its type. `TasksEvent.Editor.OnSaveClick` is a `
 Two things enforce the rule:
 
 - **The compiler.** `FeatureViewModel.onEvent` takes a `TasksEvent.Feature`, so sending it
-  `TasksEvent.Editor.OnSaveClick` does not compile.
+  `TasksEvent.Editor.OnSaveClick` does not compile. An event handler names the event type of its
+  router, so giving the router of `TasksEvent.Feature` an event handler of the list does not
+  compile either.
 - **The [build-time check](checking-and-wiring-event-handlers-at-build-time.md).** A view model that
   routes a wider type than it can handle fails the build:
 
 ```text
 e: [ksp] FeatureViewModel.kt:9: com.example.FeatureViewModel routes every com.example.TasksEvent, but it
-can never handle com.example.TasksEvent.Editor.OnSaveClick, com.example.TasksEvent.List.OnRefresh: the
-handlers of those events are written for another state or other effects. Give the events that
-FeatureViewModel handles a sealed type of their own inside TasksEvent, and route that type.
+can never handle com.example.TasksEvent.Editor.OnSaveClick, com.example.TasksEvent.List.OnRefresh: their
+event handlers name another event type as their router's. Give the events that FeatureViewModel handles
+a sealed type of their own inside TasksEvent and route that type, or correct the event type those event
+handlers name.
 ```
 
 An event is not passed from one router to another. The UI sends each event to the view model that
@@ -334,7 +351,11 @@ does not receive the events of its subtypes.
 >
 >     override val eventType = OnIncrementClick::class
 >
->     override suspend fun handle(event: OnIncrementClick, store: CounterStore) { /* … */ }
+>     override suspend fun handle(
+>         event: OnIncrementClick,
+>         state: UiStateStore<CounterUiState>,
+>         forwarder: EventForwarder<CounterEvent, CounterEffect>,
+>     ) { /* … */ }
 > }
 > ```
 
@@ -347,7 +368,11 @@ does not receive the events of its subtypes.
 >
 >     override val eventType = CounterEvent::class
 >
->     override suspend fun handle(event: CounterEvent, store: CounterStore) { /* … */ }
+>     override suspend fun handle(
+>         event: CounterEvent,
+>         state: UiStateStore<CounterUiState>,
+>         forwarder: EventForwarder<CounterEvent, CounterEffect>,
+>     ) { /* … */ }
 > }
 > ```
 
@@ -384,8 +409,8 @@ See [several view models in one feature](#several-view-models-in-one-feature).
 
 ### Keep the state immutable
 
-`store.update { it.copy(...) }` builds a new value. A value that was changed in place is equal to the
-old one, so the store never emits it and the UI never sees the change.
+`state.update { it.copy(...) }` builds a new value. A value that was changed in place is equal to the
+old one, so it is never published and the UI never sees the change.
 
 > [!TIP]
 > **Do:** keep a read-only list, and build a new state with a new list.
@@ -393,7 +418,7 @@ old one, so the store never emits it and the UI never sees the change.
 > ```kotlin
 > data class TaskListUiState(val tasks: List<Task> = emptyList()) : UiState
 >
-> store.update { it.copy(tasks = it.tasks + task) }
+> state.update { it.copy(tasks = it.tasks + task) }
 > ```
 
 > [!CAUTION]
@@ -403,7 +428,7 @@ old one, so the store never emits it and the UI never sees the change.
 > ```kotlin
 > data class TaskListUiState(val tasks: MutableList<Task> = mutableListOf()) : UiState
 >
-> store.update { state ->
+> state.update { state ->
 >     state.tasks.add(task)
 >
 >     state
@@ -412,7 +437,7 @@ old one, so the store never emits it and the UI never sees the change.
 
 ### An event handler holds no state of the screen
 
-What must outlast one event goes in the store. A value kept in an event handler is invisible to the
+What must outlast one event goes in the state. A value kept in an event handler is invisible to the
 UI and to every other event handler.
 
 > [!TIP]
@@ -423,8 +448,12 @@ UI and to every other event handler.
 >
 >     override val eventType = OnIncrementClick::class
 >
->     override suspend fun handle(event: OnIncrementClick, store: CounterStore) {
->         store.update { it.copy(count = it.count + 1) }
+>     override suspend fun handle(
+>         event: OnIncrementClick,
+>         state: UiStateStore<CounterUiState>,
+>         forwarder: EventForwarder<CounterEvent, CounterEffect>,
+>     ) {
+>         state.update { it.copy(count = it.count + 1) }
 >     }
 > }
 > ```
@@ -439,7 +468,11 @@ UI and to every other event handler.
 >
 >     override val eventType = OnIncrementClick::class
 >
->     override suspend fun handle(event: OnIncrementClick, store: CounterStore) {
+>     override suspend fun handle(
+>         event: OnIncrementClick,
+>         state: UiStateStore<CounterUiState>,
+>         forwarder: EventForwarder<CounterEvent, CounterEffect>,
+>     ) {
 >         count++
 >     }
 > }
@@ -447,10 +480,10 @@ UI and to every other event handler.
 
 An event handler does hold its dependencies, such as a repository. Those are not state of the screen.
 
-### The UI never gets the store
+### The UI never gets the state store
 
 The UI reads `state` and `effects` and calls `onEvent`. Only event handlers, and the error handler,
-write to the store.
+receive the state store and the forwarder.
 
 ```kotlin
 // Everything a screen needs: the state to draw, and a way to send events.
@@ -487,7 +520,8 @@ To stop costly work while the screen is hidden, the UI sends an event of your ow
 - **Screen:** whatever one router serves. That is usually a screen of your app, but it can be anything
   with events and state, such as an app bar shared by several screens.
 - **Run:** one execution of an event handler, for one event.
-- **Store:** the `ScreenStore` of a screen.
+- **State store:** the `UiStateStore` of a screen. "Store" is short for it once a page has named it.
+- **Forwarder:** the `EventForwarder` an event handler or an error handler receives.
 - **Collector:** the code that receives the effects, usually in the UI.
 - **Handler:** short for event handler, once a page has said which kind it means. An error handler is
   always called by its full name.

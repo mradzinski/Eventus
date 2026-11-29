@@ -1,8 +1,8 @@
 package io.github.mradzinski.eventus.sample.taskeditor.handlers
 
+import io.github.mradzinski.eventus.UiStateStore
 import io.github.mradzinski.eventus.sample.domain.TaskException
 import io.github.mradzinski.eventus.sample.domain.TaskRepository
-import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorStore
 import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorUiState
 import io.github.mradzinski.eventus.sample.ui.toFailureReason
 
@@ -11,8 +11,8 @@ import io.github.mradzinski.eventus.sample.ui.toFailureReason
  * and retrying. A failed load becomes state here instead of being thrown, because it has to stay on
  * screen with a retry button.
  */
-suspend fun TaskRepository.loadInto(store: TaskEditorStore, taskId: Long) {
-    store.update { TaskEditorUiState.Loading }
+suspend fun TaskRepository.loadInto(state: UiStateStore<TaskEditorUiState>, taskId: Long) {
+    state.update { TaskEditorUiState.Loading }
 
     val loaded = try {
         val task = task(taskId)
@@ -27,5 +27,5 @@ suspend fun TaskRepository.loadInto(store: TaskEditorStore, taskId: Long) {
         TaskEditorUiState.LoadFailed(taskId = taskId, reason = error.toFailureReason())
     }
 
-    store.update { loaded }
+    state.update { loaded }
 }

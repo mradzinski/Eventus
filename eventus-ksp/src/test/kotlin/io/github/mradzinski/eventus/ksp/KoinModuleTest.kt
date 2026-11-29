@@ -87,11 +87,15 @@ class KoinModuleTest {
                 data object OnStart : EditorEvent
             }
 
-            interface EditorHandler<E : EditorEvent> : EventHandler<E, ListState, ListEffect>
+            interface EditorHandler<E : EditorEvent> : EventHandler<E, EditorEvent, ListState, ListEffect>
 
             class OnStartHandler : EditorHandler<EditorEvent.OnStart> {
                 override val eventType = EditorEvent.OnStart::class
-                override suspend fun handle(event: EditorEvent.OnStart, store: ListStore) = Unit
+                override suspend fun handle(
+                    event: EditorEvent.OnStart,
+                    state: ListStore,
+                    forwarder: io.github.mradzinski.eventus.EventForwarder<EditorEvent, ListEffect>,
+                ) = Unit
             }
         """.trimIndent()
 
@@ -138,7 +142,12 @@ class KoinModuleTest {
             import io.github.mradzinski.eventus.ErrorHandler
 
             class ListErrorHandler(val tag: String) : ErrorHandler<ListEvent, ListState, ListEffect> {
-                override suspend fun handle(event: ListEvent, error: Throwable, store: ListStore) = Unit
+                override suspend fun handle(
+                    event: ListEvent,
+                    error: Throwable,
+                    state: ListStore,
+                    forwarder: ListForwarder,
+                ) = Unit
             }
         """.trimIndent()
 
@@ -164,7 +173,12 @@ class KoinModuleTest {
             object RowClickHandler : ListHandler<ListEvent.Row.Click> ${handlerBody("ListEvent.Row.Click")}
 
             class ListErrorHandler(val tag: String) : ErrorHandler<ListEvent, ListState, ListEffect> {
-                override suspend fun handle(event: ListEvent, error: Throwable, store: ListStore) = Unit
+                override suspend fun handle(
+                    event: ListEvent,
+                    error: Throwable,
+                    state: ListStore,
+                    forwarder: ListForwarder,
+                ) = Unit
             }
         """.trimIndent()
 

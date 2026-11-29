@@ -13,6 +13,8 @@ internal class Compiled(
      * module, and Kotlin wants an `expect` and its `actual` in two.
      */
     val succeeded: Boolean,
+    /** Everything the compiler and the processor printed. */
+    val output: String,
     /** What the processor reported as errors, one message each, without the file and line. */
     val problems: List<String>,
     /** The text of the generated Koin module, or null when none was written. */
@@ -32,11 +34,12 @@ private const val NOT_MULTIPLATFORM = "can be used only in multiplatform project
 internal val listScreen: String = """
     package app
 
+    import io.github.mradzinski.eventus.EventForwarder
     import io.github.mradzinski.eventus.EventHandler
-    import io.github.mradzinski.eventus.ScreenStore
     import io.github.mradzinski.eventus.UiEffect
     import io.github.mradzinski.eventus.UiEvent
     import io.github.mradzinski.eventus.UiState
+    import io.github.mradzinski.eventus.UiStateStore
 
     data class ListState(val query: String = "") : UiState
 
@@ -51,16 +54,26 @@ internal val listScreen: String = """
         }
     }
 
-    interface ListHandler<E : ListEvent> : EventHandler<E, ListState, ListEffect>
+    interface ListHandler<E : ListEvent> : EventHandler<E, ListEvent, ListState, ListEffect>
 
-    typealias ListStore = ScreenStore<ListState, ListEffect>
+    typealias ListStore = UiStateStore<ListState>
+
+    typealias ListForwarder = EventForwarder<ListEvent, ListEffect>
 """.trimIndent()
 
-/** The body every handler in these tests has; what a handler does is not what the processor looks at. */
-internal fun handlerBody(event: String): String = """
+/**
+ * The body every handler in these tests has; what a handler does is not what the processor looks at.
+ *
+ * @param routed The event type the handler's router routes, when it is not the list's.
+ */
+internal fun handlerBody(event: String, routed: String = "ListEvent"): String = """
     {
         override val eventType = $event::class
-        override suspend fun handle(event: $event, store: ListStore) = Unit
+        override suspend fun handle(
+            event: $event,
+            state: ListStore,
+            forwarder: io.github.mradzinski.eventus.EventForwarder<$routed, ListEffect>,
+        ) = Unit
     }
 """.trimIndent()
 
@@ -88,8 +101,8 @@ internal val listViewModel: String = """
 
 /** What the processor says of [handler], given by its full name, when it implements `EventHandler` itself. */
 internal fun implementsDirectly(handler: String): String =
-    "$handler implements EventHandler directly, which does not say whose event handler it is. Declare a " +
-        "handler interface that extends EventHandler, and implement that."
+    "$handler implements EventHandler directly. An event handler implements a handler interface: declare one " +
+        "that extends EventHandler, and implement that."
 
 /** The request for a generated Koin module, as an app writes it in common code. */
 internal val koinModuleRequest: String = """
@@ -150,6 +163,7 @@ internal fun compile(vararg sources: String): Compiled {
 
     return Compiled(
         succeeded = result.exitCode == KotlinCompilation.ExitCode.OK,
+        output = result.messages,
         problems = result.messages
             .lines()
             .filter { it.startsWith(PROCESSOR_ERROR) }

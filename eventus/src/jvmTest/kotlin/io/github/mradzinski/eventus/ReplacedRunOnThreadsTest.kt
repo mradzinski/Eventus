@@ -60,13 +60,17 @@ class ReplacedRunOnThreadsTest {
 
     /** Shows its change and saves on a background thread until it is replaced. */
     private class SaveOnBackgroundHandler(private val onSaving: (id: String) -> Unit) :
-        EventHandler<Run, TestState, TestEffect> {
+        EventHandler<Run, TestEvent, TestState, TestEffect> {
 
         override val eventType = Run::class
         override val strategy = DispatchStrategy.Latest<Run>()
 
-        override suspend fun handle(event: Run, store: TestStore) {
-            store.updateOptimistically(
+        override suspend fun handle(
+            event: Run,
+            state: TestStore,
+            forwarder: TestForwarder,
+        ) {
+            state.updateOptimistically(
                 stateUpdate = { it.copy(log = it.log + "show ${event.id}") },
                 stateIfFailed = { it.copy(log = it.log + "back ${event.id}") },
             ) {

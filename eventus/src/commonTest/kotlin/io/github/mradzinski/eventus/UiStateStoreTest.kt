@@ -12,14 +12,14 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 
-class ScreenStoreTest {
+class UiStateStoreTest {
 
     @Test
     fun `it starts with the initial state`() {
         val store = TestStore(TestState(log = listOf("initial")))
 
         store.current shouldBe TestState(log = listOf("initial"))
-        store.state.value shouldBe store.current
+        store.flow.value shouldBe store.current
     }
 
     @Test
@@ -38,7 +38,7 @@ class ScreenStoreTest {
 
         store.log("a")
 
-        store.state.test {
+        store.flow.test {
             awaitItem() shouldBe TestState(log = listOf("a"))
 
             store.log("b")
@@ -51,7 +51,7 @@ class ScreenStoreTest {
     fun `an update that leaves the state equal emits nothing`() = runTest {
         val store = TestStore(TestState())
 
-        store.state.test {
+        store.flow.test {
             awaitItem()
 
             store.update { it.copy(log = emptyList()) }
@@ -149,50 +149,5 @@ class ScreenStoreTest {
         work.join()
 
         store.current.log shouldContainExactly listOf("other")
-    }
-
-    @Test
-    fun `effects emitted before anything collects are all delivered in order`() = runTest {
-        val store = TestStore(TestState())
-        val effects = List(200) { Shown("effect $it") }
-
-        effects.forEach(store::emit)
-
-        store.effects.test {
-            effects.forEach { awaitItem() shouldBe it }
-        }
-    }
-
-    @Test
-    fun `an effect handed to a collector that is cancelled before receiving it goes to the next one`() = runTest {
-        val store = TestStore(TestState())
-        val received = mutableListOf<TestEffect>()
-        val collector = launch { store.effects.collect { received += it } }
-
-        // The collector is now waiting. The effect resumes it, but it is cancelled before it runs again.
-        testScheduler.runCurrent()
-        store.emit(Shown("kept"))
-        collector.cancel()
-        testScheduler.runCurrent()
-
-        received.shouldBeEmpty()
-        store.effects.test {
-            awaitItem() shouldBe Shown("kept")
-        }
-    }
-
-    @Test
-    fun `an effect is delivered once and never again to a later collector`() = runTest {
-        val store = TestStore(TestState())
-
-        store.emit(Shown("once"))
-
-        store.effects.test {
-            awaitItem() shouldBe Shown("once")
-        }
-
-        store.effects.test {
-            expectNoEvents()
-        }
     }
 }

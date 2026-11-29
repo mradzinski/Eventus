@@ -8,7 +8,7 @@ Eventus belongs to the presentation layer and nowhere else.
   modules. A feature module holds one or more screens, and each screen has its own router. See
   [structuring the events of a feature](structuring-the-events-of-a-feature.md).
 - **Handlers depend inward**, on repository interfaces or use cases. They never reach a data source.
-- **Domain and data code never import Eventus.** A repository that takes a `ScreenStore` is a sign
+- **Domain and data code never import Eventus.** A repository that takes a `UiStateStore` is a sign
   that presentation logic has leaked downward.
 - **The UI depends on the router interface only**: `state`, `effects`, `onEvent`.
 
@@ -16,7 +16,7 @@ A repository says what it does and knows nothing about a screen:
 
 > [!TIP]
 > **Do:** keep Eventus out of the repository. The event handler calls it and writes the result to
-> the store.
+> the state.
 >
 > ```kotlin
 > interface TaskRepository {
@@ -26,13 +26,13 @@ A repository says what it does and knows nothing about a screen:
 > ```
 
 > [!CAUTION]
-> **Don't:** hand the store to a repository. The repository would then decide what a screen shows,
+> **Don't:** hand the state store to a repository. The repository would then decide what a screen shows,
 > and the domain layer would depend on Eventus.
 >
 > ```kotlin
 > interface TaskRepository {
 >
->     suspend fun setDone(id: Long, done: Boolean, store: ScreenStore<TaskListUiState, TaskListEffect>)
+>     suspend fun setDone(id: Long, done: Boolean, state: UiStateStore<TaskListUiState>)
 > }
 > ```
 

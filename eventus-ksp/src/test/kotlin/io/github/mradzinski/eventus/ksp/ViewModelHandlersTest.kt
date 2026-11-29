@@ -21,7 +21,7 @@ class ViewModelHandlersTest {
     private val startUnderAClass = allListHandlers.replace(
         "class OnStartHandler : ListHandler<ListEvent.OnStart>",
         "class OnStartHandler : Base<ListEvent.OnStart>()",
-    ) + "\n\nabstract class Base<E : ListEvent> : $EVENT_HANDLER<E, ListState, ListEffect>"
+    ) + "\n\nabstract class Base<E : ListEvent> : $EVENT_HANDLER<E, ListEvent, ListState, ListEffect>"
 
     private val startUncovered =
         "app.ListViewModel routes app.ListEvent.OnStart and takes the event handlers of ListHandler, and none " +
@@ -53,7 +53,7 @@ class ViewModelHandlersTest {
         val handlers = allListHandlers.replace(
             "class OnStartHandler : ListHandler<ListEvent.OnStart>",
             "class OnStartHandler : OtherHandler<ListEvent.OnStart>",
-        ) + "\n\ninterface OtherHandler<E : ListEvent> : $EVENT_HANDLER<E, ListState, ListEffect>"
+        ) + "\n\ninterface OtherHandler<E : ListEvent> : $EVENT_HANDLER<E, ListEvent, ListState, ListEffect>"
 
         compile(listScreen, handlers, listViewModel, koinModuleRequest).problems shouldContainExactly
             listOf(startUncovered)
@@ -62,11 +62,27 @@ class ViewModelHandlersTest {
     }
 
     @Test
+    fun `two view models that route one event type are each checked against the handlers they take`() {
+        val source = oneEventTypeForTwoViewModels(declaredAs = "interface", constructorCall = "")
+
+        compile(source).problems shouldContainExactly eachMissesTheOther
+        compile(source, koinModuleRequest).problems shouldContainExactly eachMissesTheOther
+    }
+
+    @Test
+    fun `a view model that takes the handlers of an abstract class is checked in the same way`() {
+        val source = oneEventTypeForTwoViewModels(declaredAs = "abstract class", constructorCall = "()")
+
+        compile(source).problems shouldContainExactly eachMissesTheOther
+        compile(source, koinModuleRequest).problems shouldContainExactly eachMissesTheOther
+    }
+
+    @Test
     fun `a handler with a base class beside the view model's interface builds and is bound to both by Koin`() {
         val handlers = allListHandlers.replace(
             "class OnStartHandler : ListHandler<ListEvent.OnStart>",
             "class OnStartHandler : Base<ListEvent.OnStart>(), ListHandler<ListEvent.OnStart>",
-        ) + "\n\nabstract class Base<E : ListEvent> : $EVENT_HANDLER<E, ListState, ListEffect>"
+        ) + "\n\nabstract class Base<E : ListEvent> : $EVENT_HANDLER<E, ListEvent, ListState, ListEffect>"
 
         val compiled = compile(listScreen, handlers, listViewModel, koinModuleRequest)
 
@@ -118,7 +134,7 @@ class ViewModelHandlersTest {
     fun `an event whose only handler is under the interface the whole app shares has none in its view model`() {
         val source = twoScreens(annotation = IN_APP_SCOPE).replace(
             "class OnSaveHandler : EditorHandler<EditorEvent.OnSave>",
-            "class OnSaveHandler : AppHandler<EditorEvent.OnSave, EditorState, AppEffect>",
+            "class OnSaveHandler : AppHandler<EditorEvent.OnSave, EditorEvent, EditorState, AppEffect>",
         )
 
         val expected = listOf(
@@ -131,10 +147,12 @@ class ViewModelHandlersTest {
         compile(source.replace(IN_APP_SCOPE, ""), koinModuleRequest).problems shouldContainExactly expected
     }
 
+    // Both interfaces name the same event type, so both view models route the same events: one handler
+    // can serve each of them.
     @Test
-    fun `a handler under the interfaces that two view models take fails the build`() {
+    fun `event handlers under two handler interfaces of one event type build`() {
         val second = """
-            interface PickerHandler<E : ListEvent> : $EVENT_HANDLER<E, ListState, ListEffect>
+            interface PickerHandler<E : ListEvent> : $EVENT_HANDLER<E, ListEvent, ListState, ListEffect>
 
             class PickerViewModel(
                 handlers: Collection<PickerHandler<*>>,
@@ -149,13 +167,9 @@ class ViewModelHandlersTest {
             )
         }
 
-        val problems = compile(listScreen, handlers, listViewModel, second, koinModuleRequest).problems
-
-        problems shouldContainExactly listOf("OnSearchHandler", "OnStartHandler", "RowClickHandler").map { handler ->
-            "app.$handler would be given to more than one view model: app.ListViewModel takes the event " +
-                "handlers of ListHandler and app.PickerViewModel those of PickerHandler, and it implements both. " +
-                "An event handler goes to the view models of one handler interface: implement only one of them."
-        }
+        compile(listScreen, handlers, listViewModel, second).problems.shouldBeEmpty()
+        compile(listScreen, handlers, listViewModel, second, koinModuleRequest).problems.shouldBeEmpty()
+        compile(metroListScreen, handlers, listViewModel, second).problems.shouldBeEmpty()
     }
 
     @Test
@@ -196,15 +210,14 @@ class ViewModelHandlersTest {
     fun `a view model that takes its handlers as plain EventHandler fails the build`() {
         val viewModel = """
             class ListViewModel(
-                handlers: Collection<$EVENT_HANDLER<*, ListState, ListEffect>>,
+                handlers: Collection<$EVENT_HANDLER<*, ListEvent, ListState, ListEffect>>,
                 router: io.github.mradzinski.eventus.EventRouter<ListEvent, ListState, ListEffect>,
             ) : io.github.mradzinski.eventus.EventRouter<ListEvent, ListState, ListEffect> by router
         """.trimIndent()
 
         val expected = listOf(
-            "app.ListViewModel takes its event handlers as EventHandler, which does not say whose they are, so " +
-                "they cannot be checked against the events it routes. Declare a handler interface that " +
-                "extends EventHandler, and take the event handlers of that interface.",
+            "app.ListViewModel takes its event handlers as EventHandler. A view model takes the event handlers " +
+                "of a handler interface: declare one that extends EventHandler, and take those.",
         )
 
         compile(listScreen, allListHandlers, viewModel).problems shouldContainExactly expected
@@ -215,7 +228,7 @@ class ViewModelHandlersTest {
     @Test
     fun `a view model that takes plain EventHandler through a type alias fails the build too`() {
         val viewModel = """
-            typealias ListHandlers = Set<$EVENT_HANDLER<*, ListState, ListEffect>>
+            typealias ListHandlers = Set<$EVENT_HANDLER<*, ListEvent, ListState, ListEffect>>
 
             class ListViewModel(
                 handlers: ListHandlers,
@@ -258,6 +271,74 @@ class ViewModelHandlersTest {
         )
     }
 
+    private val eachMissesTheOther = listOf(
+        "app.EditorViewModel routes app.TasksEvent.OnRefresh and takes the event handlers of EditorHandler, and " +
+            "none of them handles that event. Give it an event handler that implements EditorHandler, or take " +
+            "it out of the type that EditorViewModel routes.",
+        "app.ListViewModel routes app.TasksEvent.OnSaveClick and takes the event handlers of ListHandler, and " +
+            "none of them handles that event. Give it an event handler that implements ListHandler, or take it " +
+            "out of the type that ListViewModel routes.",
+    )
+
+    /**
+     * Two view models that both route `TasksEvent`, each with a state and a handler type of its own, and
+     * one handler for each. So each view model accepts an event that only the other's handler handles.
+     */
+    private fun oneEventTypeForTwoViewModels(declaredAs: String, constructorCall: String): String = """
+        package app
+
+        import io.github.mradzinski.eventus.EventForwarder
+        import io.github.mradzinski.eventus.EventHandler
+        import io.github.mradzinski.eventus.EventRouter
+        import io.github.mradzinski.eventus.UiEffect
+        import io.github.mradzinski.eventus.UiEvent
+        import io.github.mradzinski.eventus.UiState
+        import io.github.mradzinski.eventus.UiStateStore
+
+        data object ListState : UiState
+
+        data object EditorState : UiState
+
+        sealed interface TasksEffect : UiEffect
+
+        sealed interface TasksEvent : UiEvent {
+            data object OnRefresh : TasksEvent
+            data object OnSaveClick : TasksEvent
+        }
+
+        $declaredAs ListHandler<E : TasksEvent> : EventHandler<E, TasksEvent, ListState, TasksEffect>
+
+        $declaredAs EditorHandler<E : TasksEvent> : EventHandler<E, TasksEvent, EditorState, TasksEffect>
+
+        class OnRefreshHandler : ListHandler<TasksEvent.OnRefresh>$constructorCall {
+            override val eventType = TasksEvent.OnRefresh::class
+            override suspend fun handle(
+                event: TasksEvent.OnRefresh,
+                state: UiStateStore<ListState>,
+                forwarder: EventForwarder<TasksEvent, TasksEffect>,
+            ) = Unit
+        }
+
+        class OnSaveClickHandler : EditorHandler<TasksEvent.OnSaveClick>$constructorCall {
+            override val eventType = TasksEvent.OnSaveClick::class
+            override suspend fun handle(
+                event: TasksEvent.OnSaveClick,
+                state: UiStateStore<EditorState>,
+                forwarder: EventForwarder<TasksEvent, TasksEffect>,
+            ) = Unit
+        }
+
+        class ListViewModel(
+            handlers: Collection<ListHandler<*>>,
+            router: EventRouter<TasksEvent, ListState, TasksEffect>,
+        ) : EventRouter<TasksEvent, ListState, TasksEffect> by router
+
+        class EditorViewModel(
+            handlers: Collection<EditorHandler<*>>,
+            router: EventRouter<TasksEvent, EditorState, TasksEffect>,
+        ) : EventRouter<TasksEvent, EditorState, TasksEffect> by router
+    """.trimIndent()
+
     /**
      * Two screens with a state each, their handler interfaces under one generic interface of the app,
      * and a view model for each that takes the handlers of its own interface.
@@ -265,12 +346,13 @@ class ViewModelHandlersTest {
     private fun twoScreens(annotation: String): String = """
         package app
 
+        import io.github.mradzinski.eventus.EventForwarder
         import io.github.mradzinski.eventus.EventHandler
         import io.github.mradzinski.eventus.EventRouter
-        import io.github.mradzinski.eventus.ScreenStore
         import io.github.mradzinski.eventus.UiEffect
         import io.github.mradzinski.eventus.UiEvent
         import io.github.mradzinski.eventus.UiState
+        import io.github.mradzinski.eventus.UiStateStore
 
         data object ListState : UiState
 
@@ -285,27 +367,39 @@ class ViewModelHandlersTest {
             data object OnSave : EditorEvent
         }
 
-        interface AppHandler<E : UiEvent, S : UiState, F : UiEffect> : EventHandler<E, S, F>
+        interface AppHandler<E : RE, RE : UiEvent, S : UiState, F : UiEffect> : EventHandler<E, RE, S, F>
 
         $annotation
-        interface ListHandler<E : ListEvent> : AppHandler<E, ListState, AppEffect>
+        interface ListHandler<E : ListEvent> : AppHandler<E, ListEvent, ListState, AppEffect>
 
         $annotation
-        interface EditorHandler<E : EditorEvent> : AppHandler<E, EditorState, AppEffect>
+        interface EditorHandler<E : EditorEvent> : AppHandler<E, EditorEvent, EditorState, AppEffect>
 
         class OnRefreshHandler : ListHandler<ListEvent.OnRefresh> {
             override val eventType = ListEvent.OnRefresh::class
-            override suspend fun handle(event: ListEvent.OnRefresh, store: ScreenStore<ListState, AppEffect>) = Unit
+            override suspend fun handle(
+                event: ListEvent.OnRefresh,
+                state: UiStateStore<ListState>,
+                forwarder: EventForwarder<ListEvent, AppEffect>,
+            ) = Unit
         }
 
         class OnOpenHandler : EditorHandler<EditorEvent.OnOpen> {
             override val eventType = EditorEvent.OnOpen::class
-            override suspend fun handle(event: EditorEvent.OnOpen, store: ScreenStore<EditorState, AppEffect>) = Unit
+            override suspend fun handle(
+                event: EditorEvent.OnOpen,
+                state: UiStateStore<EditorState>,
+                forwarder: EventForwarder<EditorEvent, AppEffect>,
+            ) = Unit
         }
 
         class OnSaveHandler : EditorHandler<EditorEvent.OnSave> {
             override val eventType = EditorEvent.OnSave::class
-            override suspend fun handle(event: EditorEvent.OnSave, store: ScreenStore<EditorState, AppEffect>) = Unit
+            override suspend fun handle(
+                event: EditorEvent.OnSave,
+                state: UiStateStore<EditorState>,
+                forwarder: EventForwarder<EditorEvent, AppEffect>,
+            ) = Unit
         }
 
         class ListViewModel(

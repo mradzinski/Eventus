@@ -1,11 +1,13 @@
 package io.github.mradzinski.eventus.sample.taskeditor.handlers
 
 import io.github.mradzinski.eventus.DispatchStrategy
+import io.github.mradzinski.eventus.EventForwarder
+import io.github.mradzinski.eventus.UiStateStore
 import io.github.mradzinski.eventus.sample.domain.TaskRepository
 import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorEffect
+import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorEvent
 import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorEvent.OnSaveClick
 import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorHandler
-import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorStore
 import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorUiState
 import io.github.mradzinski.eventus.sample.taskeditor.updateEditing
 
@@ -18,16 +20,20 @@ class OnSaveClickHandler(private val tasks: TaskRepository) : TaskEditorHandler<
     override val eventType = OnSaveClick::class
     override val strategy = DispatchStrategy.DropIfAlreadyRunning<OnSaveClick>()
 
-    override suspend fun handle(event: OnSaveClick, store: TaskEditorStore) {
-        val form = store.current as? TaskEditorUiState.Editing ?: return
+    override suspend fun handle(
+        event: OnSaveClick,
+        state: UiStateStore<TaskEditorUiState>,
+        forwarder: EventForwarder<TaskEditorEvent, TaskEditorEffect>,
+    ) {
+        val form = state.current as? TaskEditorUiState.Editing ?: return
 
         if (form.title.isBlank()) {
-            store.updateEditing { it.copy(titleMissing = true) }
+            state.updateEditing { it.copy(titleMissing = true) }
 
             return
         }
 
-        store.updateEditing { it.copy(saving = true) }
+        state.updateEditing { it.copy(saving = true) }
 
         try {
             tasks.save(
@@ -36,9 +42,9 @@ class OnSaveClickHandler(private val tasks: TaskRepository) : TaskEditorHandler<
                 notes = form.notes.trim(),
             )
 
-            store.emit(TaskEditorEffect.Close)
+            forwarder.emit(TaskEditorEffect.Close)
         } finally {
-            store.updateEditing { it.copy(saving = false) }
+            state.updateEditing { it.copy(saving = false) }
         }
     }
 }

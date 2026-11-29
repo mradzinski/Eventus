@@ -1,6 +1,8 @@
 package io.github.mradzinski.eventus.sample.tasklist
 
 import io.github.mradzinski.eventus.ErrorHandler
+import io.github.mradzinski.eventus.EventForwarder
+import io.github.mradzinski.eventus.UiStateStore
 import io.github.mradzinski.eventus.sample.ui.toFailureReason
 
 /**
@@ -12,8 +14,9 @@ class TaskListErrorHandler : ErrorHandler<TaskListEvent, TaskListUiState, TaskLi
     override suspend fun handle(
         event: TaskListEvent,
         error: Throwable,
-        store: TaskListStore,
+        state: UiStateStore<TaskListUiState>,
+        forwarder: EventForwarder<TaskListEvent, TaskListEffect>,
     ) {
-        store.emit(TaskListEffect.ShowFailure(error.toFailureReason()))
+        forwarder.emit(TaskListEffect.ShowFailure(error.toFailureReason()))
     }
 }

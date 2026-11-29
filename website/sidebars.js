@@ -30,6 +30,7 @@ const sidebars = {
         'keeping-work-running',
         'navigating',
         'reaching-another-screen',
+        'migrating-a-view-model-gradually',
         'choosing-the-coroutine-scope',
         'logging-events',
         'testing',

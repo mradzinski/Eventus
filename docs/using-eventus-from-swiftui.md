@@ -235,7 +235,7 @@ Swift cannot check that this `switch` covers every effect, so it needs a `defaul
 ## What you can rely on
 
 - **An effect waits for the screen.** SwiftUI cancels a `.task` when its view goes away and starts
-  it again when the view comes back. An effect emitted in between stays in the store and reaches
+  it again when the view comes back. An effect emitted in between is kept by the router and reaches
   the next loop. See [emitting an effect](emitting-an-effect.md).
 - **Perform the effects in one `.task` for each screen.** Each effect goes to one collector, so two
   loops would compete for them.

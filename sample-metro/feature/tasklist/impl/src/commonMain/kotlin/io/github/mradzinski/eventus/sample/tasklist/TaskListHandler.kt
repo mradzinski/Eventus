@@ -2,7 +2,6 @@ package io.github.mradzinski.eventus.sample.tasklist
 
 import dev.zacsweers.metro.AppScope
 import io.github.mradzinski.eventus.EventHandler
-import io.github.mradzinski.eventus.ScreenStore
 import io.github.mradzinski.eventus.metro.ContributesEventHandlers
 
 /**
@@ -11,6 +10,4 @@ import io.github.mradzinski.eventus.metro.ContributesEventHandlers
  * this type, which the generic [EventHandler] is too broad for at run time.
  */
 @ContributesEventHandlers(AppScope::class)
-interface TaskListHandler<E : TaskListEvent> : EventHandler<E, TaskListUiState, TaskListEffect>
-
-typealias TaskListStore = ScreenStore<TaskListUiState, TaskListEffect>
+interface TaskListHandler<E : TaskListEvent> : EventHandler<E, TaskListEvent, TaskListUiState, TaskListEffect>

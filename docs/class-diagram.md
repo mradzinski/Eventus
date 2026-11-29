@@ -9,17 +9,21 @@ The public types, in the upper box:
 
 - **`EventRouter`** is what a view model implements, by delegation. The `EventRouter(...)` function
   creates the router behind it.
-- **`EventHandler`** reads and changes the store, and chooses a `DispatchStrategy`. A strategy
-  answers with a `Dispatch`.
+- **`EventHandler`** reads and changes the state through a `UiStateStore`, sends effects and events
+  out through an `EventForwarder`, and chooses a `DispatchStrategy`. A strategy answers with a
+  `Dispatch`.
 - **`ErrorHandler`** and **`RouterObserver`** are optional. An observer receives a `RouterTrace`
   for each thing the router does with an event.
 - **`E`, `S` and `F`** are the screen's event, state and effect types. They extend `UiEvent`,
-  `UiState` and `UiEffect`.
+  `UiState` and `UiEffect`. An event handler names two event types: the one event it handles, and
+  `RE`, the type its router routes.
 
 The internal types, in the lower box. Your app never names them:
 
-- **`DefaultEventRouter`** is the router. It creates and owns one `ScreenStore`, and holds one
-  `EventHandler` for each event class and the optional `ErrorHandler`.
+- **`DefaultEventRouter`** is the router. It creates and owns one `UiStateStore` and the `Effects`
+  it keeps for the UI, and holds one `EventHandler` for each event class and the optional
+  `ErrorHandler`.
+- **`RouterForwarder`** is the `EventForwarder` that the router hands to its handlers.
 - **`ActiveRun`** is one event that is running or waiting. The router shows a strategy the active
   events as a `Snapshot`.
 - **`ReportQueue`** exists only when the router has an observer. It delivers the reports in order.

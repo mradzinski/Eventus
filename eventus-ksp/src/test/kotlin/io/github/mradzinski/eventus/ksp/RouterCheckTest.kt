@@ -16,7 +16,8 @@ class RouterCheckTest {
 
             import io.github.mradzinski.eventus.EventHandler
             import io.github.mradzinski.eventus.EventRouter
-            import io.github.mradzinski.eventus.ScreenStore
+            import io.github.mradzinski.eventus.EventForwarder
+            import io.github.mradzinski.eventus.UiStateStore
             import io.github.mradzinski.eventus.UiEffect
             import io.github.mradzinski.eventus.UiEvent
             import io.github.mradzinski.eventus.UiState
@@ -32,15 +33,16 @@ class RouterCheckTest {
             data object TasksState : UiState
             sealed interface TasksEffect : UiEffect
 
-            interface ListHandler<E : TasksEvent.List> : EventHandler<E, ListState, TasksEffect>
-            interface EditorHandler<E : TasksEvent.Editor> : EventHandler<E, EditorState, TasksEffect>
-            interface FeatureHandler<E : TasksEvent> : EventHandler<E, TasksState, TasksEffect>
+            interface ListHandler<E : TasksEvent.List> : EventHandler<E, TasksEvent.List, ListState, TasksEffect>
+            interface EditorHandler<E : TasksEvent.Editor> : EventHandler<E, TasksEvent.Editor, EditorState, TasksEffect>
+            interface FeatureHandler<E : $routed> : EventHandler<E, $routed, TasksState, TasksEffect>
 
             class OnRefreshHandler : ListHandler<TasksEvent.List.OnRefresh> {
                 override val eventType = TasksEvent.List.OnRefresh::class
                 override suspend fun handle(
                     event: TasksEvent.List.OnRefresh,
-                    store: ScreenStore<ListState, TasksEffect>,
+                    state: UiStateStore<ListState>,
+                    forwarder: EventForwarder<TasksEvent.List, TasksEffect>,
                 ) = Unit
             }
 
@@ -48,13 +50,18 @@ class RouterCheckTest {
                 override val eventType = TasksEvent.Editor.OnSaveClick::class
                 override suspend fun handle(
                     event: TasksEvent.Editor.OnSaveClick,
-                    store: ScreenStore<EditorState, TasksEffect>,
+                    state: UiStateStore<EditorState>,
+                    forwarder: EventForwarder<TasksEvent.Editor, TasksEffect>,
                 ) = Unit
             }
 
             class OnBackClickHandler : FeatureHandler<$back> {
                 override val eventType = $back::class
-                override suspend fun handle(event: $back, store: ScreenStore<TasksState, TasksEffect>) = Unit
+                override suspend fun handle(
+                    event: $back,
+                    state: UiStateStore<TasksState>,
+                    forwarder: EventForwarder<$routed, TasksEffect>,
+                ) = Unit
             }
 
             class ListViewModel(router: EventRouter<TasksEvent.List, ListState, TasksEffect>) :
@@ -77,9 +84,10 @@ class RouterCheckTest {
         compiled.succeeded shouldBe false
         compiled.problems shouldContainExactly listOf(
             "tasks.FeatureViewModel routes every tasks.TasksEvent, but it can never handle " +
-                "tasks.TasksEvent.Editor.OnSaveClick, tasks.TasksEvent.List.OnRefresh: the handlers of those " +
-                "events are written for another state or other effects. Give the events that FeatureViewModel " +
-                "handles a sealed type of their own inside TasksEvent, and route that type.",
+                "tasks.TasksEvent.Editor.OnSaveClick, tasks.TasksEvent.List.OnRefresh: their event handlers name " +
+                "another event type as their router's. Give the events that FeatureViewModel handles a sealed " +
+                "type of their own inside TasksEvent and route that type, or correct the event type those event " +
+                "handlers name.",
         )
     }
 

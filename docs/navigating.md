@@ -8,8 +8,12 @@ class OnTaskClickHandler : TaskListHandler<OnTaskClick> {
 
     override val eventType = OnTaskClick::class
 
-    override suspend fun handle(event: OnTaskClick, store: ScreenStore<TaskListUiState, TaskListEffect>) {
-        store.emit(TaskListEffect.OpenEditor(taskId = event.taskId))
+    override suspend fun handle(
+        event: OnTaskClick,
+        state: UiStateStore<TaskListUiState>,
+        forwarder: EventForwarder<TaskListEvent, TaskListEffect>,
+    ) {
+        forwarder.emit(TaskListEffect.OpenEditor(taskId = event.taskId))
     }
 }
 ```

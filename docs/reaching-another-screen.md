@@ -34,7 +34,11 @@ class OnUnitsChangeHandler(
 
     override val eventType = OnUnitsChange::class
 
-    override suspend fun handle(event: OnUnitsChange, store: ScreenStore<SettingsUiState, SettingsEffect>) {
+    override suspend fun handle(
+        event: OnUnitsChange,
+        state: UiStateStore<SettingsUiState>,
+        forwarder: EventForwarder<SettingsEvent, SettingsEffect>,
+    ) {
         settings.setUnits(event.units)
     }
 }

@@ -10,10 +10,9 @@ or is cancelled. That includes events that are waiting for their turn.
 Each event handler chooses its strategy by overriding `strategy`. If it does not, it gets
 `Concurrent`.
 
-The examples on this page give each screen a handler interface and a name for its store, as
+The examples on this page give each screen a handler interface, as
 [dependency injection](dependency-injection.md) shows. `SearchHandler<E>` stands for
-`EventHandler<E, SearchUiState, SearchEffect>`, and `SearchStore` for
-`ScreenStore<SearchUiState, SearchEffect>`.
+`EventHandler<E, SearchEvent, SearchUiState, SearchEffect>`.
 
 ## Contents
 
@@ -77,8 +76,12 @@ class OnNameChangeHandler : ProfileHandler<OnNameChange> {
 
     override val eventType = OnNameChange::class
 
-    override suspend fun handle(event: OnNameChange, store: ProfileStore) {
-        store.update { it.copy(name = event.name) }
+    override suspend fun handle(
+        event: OnNameChange,
+        state: UiStateStore<ProfileUiState>,
+        forwarder: EventForwarder<ProfileEvent, ProfileEffect>,
+    ) {
+        state.update { it.copy(name = event.name) }
     }
 }
 ```
@@ -97,10 +100,14 @@ class OnQueryChangeHandler(private val products: ProductRepository) : SearchHand
     override val eventType = OnQueryChange::class
     override val strategy = DispatchStrategy.Latest<OnQueryChange>()
 
-    override suspend fun handle(event: OnQueryChange, store: SearchStore) {
+    override suspend fun handle(
+        event: OnQueryChange,
+        state: UiStateStore<SearchUiState>,
+        forwarder: EventForwarder<SearchEvent, SearchEffect>,
+    ) {
         val results = products.search(event.query)
 
-        store.update { it.copy(query = event.query, results = results) }
+        state.update { it.copy(query = event.query, results = results) }
     }
 }
 ```
@@ -137,11 +144,15 @@ class OnPlusClickHandler(private val cart: CartRepository) : CartHandler<OnPlusC
     override val eventType = OnPlusClick::class
     override val strategy = DispatchStrategy.Sequential<OnPlusClick>()
 
-    override suspend fun handle(event: OnPlusClick, store: CartStore) {
-        val quantity = store.current.quantity + 1
+    override suspend fun handle(
+        event: OnPlusClick,
+        state: UiStateStore<CartUiState>,
+        forwarder: EventForwarder<CartEvent, CartEffect>,
+    ) {
+        val quantity = state.current.quantity + 1
 
         cart.setQuantity(quantity)
-        store.update { it.copy(quantity = quantity) }
+        state.update { it.copy(quantity = quantity) }
     }
 }
 ```
@@ -168,9 +179,13 @@ class OnPayClickHandler(private val payments: PaymentRepository) : CheckoutHandl
     override val eventType = OnPayClick::class
     override val strategy = DispatchStrategy.DropIfAlreadyRunning<OnPayClick>()
 
-    override suspend fun handle(event: OnPayClick, store: CheckoutStore) {
-        payments.pay(store.current.order)
-        store.emit(CheckoutEffect.Paid)
+    override suspend fun handle(
+        event: OnPayClick,
+        state: UiStateStore<CheckoutUiState>,
+        forwarder: EventForwarder<CheckoutEvent, CheckoutEffect>,
+    ) {
+        payments.pay(state.current.order)
+        forwarder.emit(CheckoutEffect.Paid)
     }
 }
 ```
@@ -216,16 +231,20 @@ class OnFilterChangeHandler(private val products: ProductRepository) : SearchHan
     override val eventType = OnFilterChange::class
     override val strategy = latestCriteria
 
-    override suspend fun handle(event: OnFilterChange, store: SearchStore) {
-        store.update { it.copy(filter = event.filter) }
+    override suspend fun handle(
+        event: OnFilterChange,
+        state: UiStateStore<SearchUiState>,
+        forwarder: EventForwarder<SearchEvent, SearchEffect>,
+    ) {
+        state.update { it.copy(filter = event.filter) }
 
         val results = products.search(
-            query = store.current.query,
+            query = state.current.query,
             filter = event.filter,
-            sort = store.current.sort,
+            sort = state.current.sort,
         )
 
-        store.update { it.copy(results = results) }
+        state.update { it.copy(results = results) }
     }
 }
 ```
@@ -324,7 +343,11 @@ class OnTaskDoneChangeHandler(private val tasks: TaskRepository) : TaskListHandl
     override val eventType = OnTaskDoneChange::class
     override val strategy = DispatchStrategy.Sequential<OnTaskDoneChange> { it.taskId }
 
-    override suspend fun handle(event: OnTaskDoneChange, store: TaskListStore) {
+    override suspend fun handle(
+        event: OnTaskDoneChange,
+        state: UiStateStore<TaskListUiState>,
+        forwarder: EventForwarder<TaskListEvent, TaskListEffect>,
+    ) {
         tasks.setDone(id = event.taskId, done = event.done)
     }
 }
@@ -409,10 +432,14 @@ class OnRefreshHandler(private val feed: FeedRepository) : FeedHandler<OnRefresh
         }
     }
 
-    override suspend fun handle(event: OnRefresh, store: FeedStore) {
+    override suspend fun handle(
+        event: OnRefresh,
+        state: UiStateStore<FeedUiState>,
+        forwarder: EventForwarder<FeedEvent, FeedEffect>,
+    ) {
         val posts = feed.firstPage()
 
-        store.update { it.copy(posts = posts) }
+        state.update { it.copy(posts = posts) }
     }
 }
 ```

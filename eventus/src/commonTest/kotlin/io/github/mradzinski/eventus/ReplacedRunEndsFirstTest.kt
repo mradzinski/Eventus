@@ -131,35 +131,44 @@ class ReplacedRunEndsFirstTest {
 
     /** Shows its change at once and does [work]; a newer run of the event replaces the one before. */
     private class SaveHandler(private val work: suspend (id: String) -> Unit) :
-        EventHandler<Run, TestState, TestEffect> {
+        EventHandler<Run, TestEvent, TestState, TestEffect> {
 
         override val eventType = Run::class
         override val strategy = DispatchStrategy.Latest<Run>()
 
-        override suspend fun handle(event: Run, store: TestStore) {
-            store.updateOptimistically(
+        override suspend fun handle(
+            event: Run,
+            state: TestStore,
+            forwarder: TestForwarder,
+        ) {
+            state.updateOptimistically(
                 stateUpdate = { it.copy(log = it.log + "show ${event.id}") },
                 stateIfFailed = { it.copy(log = it.log + "back ${event.id}") },
                 work = { work(event.id) },
             )
 
-            store.log("kept ${event.id}")
+            state.log("kept ${event.id}")
         }
     }
 
     /** Marks the screen as loading, does [work], and takes the mark off in a `finally`, as handlers do. */
-    private class LoadHandler(private val work: suspend () -> Unit) : EventHandler<Run, TestState, TestEffect> {
+    private class LoadHandler(private val work: suspend () -> Unit) :
+        EventHandler<Run, TestEvent, TestState, TestEffect> {
 
         override val eventType = Run::class
         override val strategy = DispatchStrategy.Latest<Run>()
 
-        override suspend fun handle(event: Run, store: TestStore) {
-            store.log("loading ${event.id}")
+        override suspend fun handle(
+            event: Run,
+            state: TestStore,
+            forwarder: TestForwarder,
+        ) {
+            state.log("loading ${event.id}")
 
             try {
                 work()
             } finally {
-                store.log("not loading ${event.id}")
+                state.log("not loading ${event.id}")
             }
         }
     }

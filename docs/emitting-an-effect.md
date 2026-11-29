@@ -1,7 +1,7 @@
 # Emitting an effect
 
 An effect is something only the UI can do, once: show a message, navigate, vibrate. An event handler
-asks for it by emitting the effect through the store, with `emit`:
+asks for it by emitting the effect through its forwarder, with `emit`:
 
 ```kotlin
 class OnSaveClickHandler(
@@ -10,16 +10,20 @@ class OnSaveClickHandler(
 
     override val eventType = OnSaveClick::class
 
-    override suspend fun handle(event: OnSaveClick, store: CounterStore) {
-        counters.save(store.current.count)
+    override suspend fun handle(
+        event: OnSaveClick,
+        state: UiStateStore<CounterUiState>,
+        forwarder: EventForwarder<CounterEvent, CounterEffect>,
+    ) {
+        counters.save(state.current.count)
 
-        store.emit(CounterEffect.Saved)
+        forwarder.emit(CounterEffect.Saved)
     }
 }
 ```
 
-`emit` does not wait for the UI. It hands the effect to the store and the event handler goes on at
-once. The store keeps the effect until the UI collects it.
+`emit` does not wait for the UI. It hands the effect to the router and the event handler goes on at
+once. The router keeps the effect until the UI collects it.
 
 Not sure whether something is an effect? See
 [choosing between an effect and state](choosing-between-an-effect-and-state.md).
@@ -50,14 +54,19 @@ for a failure. See [navigating](navigating.md) for the navigation case.
 
 ## Emitting from an error handler
 
-An error handler receives the same store, so it emits an effect the same way. That is the usual
+An error handler receives a forwarder too, so it emits an effect the same way. That is the usual
 place to tell the user that something failed:
 
 ```kotlin
 class CounterErrorHandler : ErrorHandler<CounterEvent, CounterUiState, CounterEffect> {
 
-    override suspend fun handle(event: CounterEvent, error: Throwable, store: CounterStore) {
-        store.emit(CounterEffect.ShowFailure(error.toFailureReason()))
+    override suspend fun handle(
+        event: CounterEvent,
+        error: Throwable,
+        state: UiStateStore<CounterUiState>,
+        forwarder: EventForwarder<CounterEvent, CounterEffect>,
+    ) {
+        forwarder.emit(CounterEffect.ShowFailure(error.toFailureReason()))
     }
 }
 ```

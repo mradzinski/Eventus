@@ -1,10 +1,13 @@
 package io.github.mradzinski.eventus.sample.taskeditor.handlers
 
 import io.github.mradzinski.eventus.DispatchStrategy
+import io.github.mradzinski.eventus.EventForwarder
+import io.github.mradzinski.eventus.UiStateStore
 import io.github.mradzinski.eventus.sample.domain.TaskRepository
+import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorEffect
+import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorEvent
 import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorEvent.OnDoneChange
 import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorHandler
-import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorStore
 import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorUiState
 
 /**
@@ -22,12 +25,16 @@ class OnDoneChangeHandler(private val tasks: TaskRepository) : TaskEditorHandler
     override val eventType = OnDoneChange::class
     override val strategy = DispatchStrategy.Sequential<OnDoneChange>()
 
-    override suspend fun handle(event: OnDoneChange, store: TaskEditorStore) {
-        val form = store.current as? TaskEditorUiState.Editing ?: return
+    override suspend fun handle(
+        event: OnDoneChange,
+        state: UiStateStore<TaskEditorUiState>,
+        forwarder: EventForwarder<TaskEditorEvent, TaskEditorEffect>,
+    ) {
+        val form = state.current as? TaskEditorUiState.Editing ?: return
         val taskId = form.taskId ?: return
         val doneBefore = form.done
 
-        store.updateOptimistically(
+        state.updateOptimistically(
             stateUpdate = { it.withDone(event.done) },
             stateIfFailed = { it.withDone(doneBefore) },
         ) {

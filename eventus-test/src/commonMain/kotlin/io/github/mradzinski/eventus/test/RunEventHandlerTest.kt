@@ -46,9 +46,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param test the test itself.
  */
 public fun <E : UiEvent, S : UiState, F : UiEffect> runEventHandlerTest(
-    handler: EventHandler<E, S, F>,
+    handler: EventHandler<*, E, S, F>,
     initialState: S,
-    errorHandler: ErrorHandler<in E, S, F>? = null,
+    errorHandler: ErrorHandler<E, S, F>? = null,
     timeout: Duration = DEFAULT_TIMEOUT,
     test: suspend EventHandlerTest<E, S, F>.() -> Unit,
 ): TestResult = runEventHandlerTest(
@@ -63,8 +63,7 @@ public fun <E : UiEvent, S : UiState, F : UiEffect> runEventHandlerTest(
  * Tests several event handlers in one router, such as those that share a dispatch strategy, or every
  * event handler of a screen.
  *
- * It is [runEventHandlerTest] for more than one event handler: [EventHandlerTest.dispatch] accepts the
- * events of all of them.
+ * It is [runEventHandlerTest] for more than one event handler of the same screen.
  *
  * ```
  * @Test
@@ -87,9 +86,9 @@ public fun <E : UiEvent, S : UiState, F : UiEffect> runEventHandlerTest(
  * @param test the test itself.
  */
 public fun <E : UiEvent, S : UiState, F : UiEffect> runEventHandlerTest(
-    handlers: Collection<EventHandler<out E, S, F>>,
+    handlers: Collection<EventHandler<*, E, S, F>>,
     initialState: S,
-    errorHandler: ErrorHandler<in E, S, F>? = null,
+    errorHandler: ErrorHandler<E, S, F>? = null,
     timeout: Duration = DEFAULT_TIMEOUT,
     test: suspend EventHandlerTest<E, S, F>.() -> Unit,
 ): TestResult = runTest(timeout = timeout + BACKSTOP_MARGIN) {
@@ -107,9 +106,9 @@ public fun <E : UiEvent, S : UiState, F : UiEffect> runEventHandlerTest(
  * functions so that this module's own tests can call it and catch what it throws.
  */
 internal suspend fun <E : UiEvent, S : UiState, F : UiEffect> TestScope.eventHandlerTest(
-    handlers: Collection<EventHandler<out E, S, F>>,
+    handlers: Collection<EventHandler<*, E, S, F>>,
     initialState: S,
-    errorHandler: ErrorHandler<in E, S, F>? = null,
+    errorHandler: ErrorHandler<E, S, F>? = null,
     timeout: Duration = DEFAULT_TIMEOUT,
     test: suspend EventHandlerTest<E, S, F>.() -> Unit,
 ) {
@@ -119,9 +118,9 @@ internal suspend fun <E : UiEvent, S : UiState, F : UiEffect> TestScope.eventHan
         scope = backgroundScope,
         initialState = initialState,
         handlers = handlers,
-        errorHandler = { event, error, store ->
+        errorHandler = { event, error, state, forwarder ->
             recorder.failed(error)
-            errorHandler?.handle(event, error, store)
+            errorHandler?.handle(event, error, state, forwarder)
         },
         observer = recorder,
     )

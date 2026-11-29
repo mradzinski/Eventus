@@ -24,7 +24,7 @@ class CollectEffectsTest : UiTest() {
         setContent {
             Screen(owner) { router.collectEffects { performed += it.text } }
         }
-        runOnIdle { router.store.emit(Shown("a")) }
+        runOnIdle { router.emit(Shown("a")) }
         waitForIdle()
 
         performed shouldContainExactly listOf("a")
@@ -35,7 +35,7 @@ class CollectEffectsTest : UiTest() {
     fun `an effect emitted before anything collects is performed once the screen is shown`() = runComposeUiTest {
         val owner = TestLifecycleOwner(Lifecycle.State.RESUMED)
 
-        router.store.emit(Shown("early"))
+        router.emit(Shown("early"))
         setContent {
             Screen(owner) { router.collectEffects { performed += it.text } }
         }
@@ -52,7 +52,7 @@ class CollectEffectsTest : UiTest() {
         setContent {
             Screen(owner) { router.collectEffects { performed += it.text } }
         }
-        runOnIdle { router.store.emit(Shown("a")) }
+        runOnIdle { router.emit(Shown("a")) }
         waitForIdle()
 
         performed.shouldBeEmpty()
@@ -72,7 +72,7 @@ class CollectEffectsTest : UiTest() {
             Screen(owner) { router.collectEffects { performed += it.text } }
         }
         runOnIdle { owner.state = Lifecycle.State.CREATED }
-        runOnIdle { router.store.emit(Shown("a")) }
+        runOnIdle { router.emit(Shown("a")) }
         waitForIdle()
 
         performed.shouldBeEmpty()
@@ -99,8 +99,8 @@ class CollectEffectsTest : UiTest() {
             }
         }
         runOnIdle {
-            router.store.emit(Shown("slow"))
-            router.store.emit(Shown("quick"))
+            router.emit(Shown("slow"))
+            router.emit(Shown("quick"))
         }
         waitForIdle()
 
@@ -125,9 +125,9 @@ class CollectEffectsTest : UiTest() {
 
             Screen(owner) { router.collectEffects(onEffect) }
         }
-        runOnIdle { router.store.emit(Shown("a")) }
+        runOnIdle { router.emit(Shown("a")) }
         runOnIdle { prefix = "second" }
-        runOnIdle { router.store.emit(Shown("b")) }
+        runOnIdle { router.emit(Shown("b")) }
         waitForIdle()
 
         performed shouldContainExactly listOf("first a", "second b")
@@ -147,7 +147,7 @@ class CollectEffectsTest : UiTest() {
             }
         }
         runOnIdle { screen = "none" }
-        runOnIdle { router.store.emit(Shown("a")) }
+        runOnIdle { router.emit(Shown("a")) }
         waitForIdle()
 
         performed.shouldBeEmpty()
@@ -165,8 +165,8 @@ class CollectEffectsTest : UiTest() {
     fun `an effect taken just before the screen stops is not lost`() = runComposeUiTest {
         val owner = TestLifecycleOwner(Lifecycle.State.STARTED)
 
-        router.store.emit(Shown("stop the screen"))
-        router.store.emit(Shown("next"))
+        router.emit(Shown("stop the screen"))
+        router.emit(Shown("next"))
         setContent {
             Screen(owner) {
                 router.collectEffects { effect ->
