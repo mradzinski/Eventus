@@ -280,6 +280,38 @@ class KoinModuleTest {
     }
 
     @Test
+    fun `two error handlers of one simple name fail the build when a module is requested`() {
+        fun errorHandler(inPackage: String) = """
+            package $inPackage
+
+            import app.ListEffect
+            import app.ListEvent
+            import app.ListForwarder
+            import app.ListState
+            import app.ListStore
+
+            class ListErrorHandler : io.github.mradzinski.eventus.ErrorHandler<ListEvent, ListState, ListEffect> {
+                override suspend fun handle(
+                    event: ListEvent,
+                    error: Throwable,
+                    state: ListStore,
+                    forwarder: ListForwarder,
+                ) = Unit
+            }
+        """.trimIndent()
+
+        val sources = arrayOf(listScreen, allListHandlers, errorHandler("app.one"), errorHandler("app.two"))
+
+        compile(*sources, koinModuleRequest).problems shouldContainExactly listOf(
+            "app.one.ListErrorHandler and app.two.ListErrorHandler are two error handlers with the same simple " +
+                "name. On JavaScript and Wasm, Koin knows a class by its simple name, so the generated Koin " +
+                "module would give one where the other is asked for. Rename one of them.",
+        )
+
+        compile(*sources).problems.shouldBeEmpty()
+    }
+
+    @Test
     fun `a handler the router can never call is left out of the module`() {
         val handler = listHandler(name = "RowHandler", event = "ListEvent.Row")
         val compiled = compile(listScreen, allListHandlers, handler, koinModuleRequest)

@@ -42,13 +42,6 @@ internal fun Scan.routingProblems(): List<Problem> {
     return unroutable + duplicates + missing + uncheckable + wider
 }
 
-/** The classes the generated Koin module would have to create and cannot name. */
-internal fun Scan.koinProblems(): List<Problem> {
-    val registered = handlers.map { it.declaration } + errorHandlers
-
-    return registered.mapNotNull { it.privateProblem(generated = "the generated Koin module") }
-}
-
 /** The router matches an event by its exact class, so only a handler of one concrete class is ever called. */
 internal fun Handler.isRoutable(): Boolean = routableEvent != null
 
