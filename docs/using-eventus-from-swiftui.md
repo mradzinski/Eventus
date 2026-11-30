@@ -6,7 +6,7 @@ this, and you do not have to export it into your iOS framework.
 
 Kotlin reaches Swift through Objective-C, which loses the type of a flow. That is true of every
 Kotlin Multiplatform project, with or without Eventus, and two libraries give the types back. Both
-work with an Eventus view model, so use the one your project already has, or pick by this table:
+work with an Eventus view model, so use the one your project already has. This is how they differ:
 
 | | SKIE | KMP-NativeCoroutines |
 |---|---|---|
