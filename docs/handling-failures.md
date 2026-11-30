@@ -94,6 +94,10 @@ a class, a lambda works in its place, as in the quick start.
 - **The error handler is a suspending function.** It can wait, for example for
   [an event it dispatched](dispatching-an-event-from-a-handler.md#dispatching-from-an-error-handler). The
   event that failed stays active until the error handler returns.
+- **A cancelled event is never a failure.** When an event handler is cancelled, because a newer event
+  replaced it or the scope ended, and its cleanup in a `finally` then throws, the error handler is not
+  called and the event is reported as cancelled. What the cleanup threw is a mistake in the code: it
+  reaches the scope as an uncaught error, "A cancelled event failed in its cleanup: …".
 - **The error handler must not throw.** A failure there is a mistake in the code: it reaches the
   `CoroutineExceptionHandler` of your scope as an uncaught error.
 - **Without an error handler, the router swallows nothing.** The exception reaches the

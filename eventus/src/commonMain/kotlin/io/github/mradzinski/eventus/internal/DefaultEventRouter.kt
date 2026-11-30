@@ -22,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
@@ -237,7 +238,10 @@ internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
 
     /**
      * What the run of an event handler that threw [error] ends with, after the error handler has seen it.
-     * Every failure of an event handler is the error handler's to see, whatever its type.
+     *
+     * A run that was already cancelled did not fail: its cleanup did, which is a mistake in the code. It
+     * ends as cancelled, and what the cleanup threw goes to the scope as an uncaught error. Every other
+     * failure is the error handler's to see, whatever its type.
      */
     private suspend fun whatEnds(
         run: ActiveRun<E>,
@@ -245,6 +249,14 @@ internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
         forwarder: EventForwarder<E, F>,
     ): Throwable {
         if (error is CancellationException) return error
+
+        if (!currentCoroutineContext().isActive) {
+            val message = "A cancelled event failed in its cleanup: ${run.event}"
+
+            scope.launch { throw IllegalStateException(message, error) }
+
+            return CancellationException(message)
+        }
 
         if (errorHandler == null) return error
 
