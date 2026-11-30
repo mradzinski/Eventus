@@ -103,7 +103,7 @@ A `Cancelled` report says why:
 |---|---|---|
 | `ReplacedBy(number)` | `was replaced by #2` | A strategy answered `Replace` for another event and named this run. |
 | `ScopeCancelled` | `was cancelled with the scope` | The router's scope was cancelled, as when a view model is cleared. |
-| `ByHandler` | `was cancelled by its own handler` | The event handler ended by a cancellation of its own, such as a timeout that the handler did not catch. |
+| `ByHandler` | `was cancelled by its own handler` | The app's own code cancelled the run: the event handler ended by a cancellation of its own, such as a timeout it did not catch, or something cancelled the job that `dispatch` returned for the event. |
 
 ## Sending the reports to your logger
 

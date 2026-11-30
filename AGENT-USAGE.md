@@ -978,7 +978,8 @@ class CounterViewModel(
 When a user says "I tapped it and nothing happened" or "my results never arrived", add the
 observer and read the lines: `is ignored`, `replaces #1`, `waits for #1`, `was replaced by #2`,
 `was cancelled with the scope`, `was cancelled by its own handler`, `failed: …`. A line that ends
-with `emitted` and an effect says which event the effect came from.
+with `emitted` and an effect says which event the effect came from. `was cancelled by its own
+handler` is also what a run prints when something cancelled the job that `dispatch` returned for it.
 
 The observer is a `RouterObserver<E>`, a function interface with one function,
 `observe(trace: RouterTrace<E>)`. A report is a `RouterTrace<E>` with `event` and `number`:
