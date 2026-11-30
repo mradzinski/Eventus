@@ -5,7 +5,6 @@ import com.google.devtools.ksp.processing.CodeGenerator
 import com.google.devtools.ksp.processing.Dependencies
 import com.google.devtools.ksp.symbol.ClassKind
 import com.google.devtools.ksp.symbol.KSClassDeclaration
-import com.google.devtools.ksp.symbol.Modifier
 
 /**
  * Writes the Metro binding container of one screen: an object contributed to the screen's scope that
@@ -27,8 +26,9 @@ internal fun writeMetroBindings(bindings: MetroBindings, codeGenerator: CodeGene
 }
 
 private fun MetroBindings.source(): String {
-    // As visible as the interface: a graph in another Gradle module sees only a public container.
-    val visibility = if (Modifier.INTERNAL in screen.modifiers) "internal" else "public"
+    // As visible as the interface, which is internal too when a class around it is: a graph in another
+    // Gradle module sees only a public container.
+    val visibility = if (screen.isInternalOrInsideOne()) "internal" else "public"
 
     val stars = screen.typeParameters.joinToString { "*" }
     val element = if (stars.isEmpty()) screen.displayName else "${screen.displayName}<$stars>"

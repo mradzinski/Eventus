@@ -69,7 +69,7 @@ private fun KSClassDeclaration.metroProblems(scan: Scan): List<Problem> {
  * container, so none is generated and the build says what to change.
  */
 private fun KSClassDeclaration.exposedTypeProblems(scan: Scan): List<Problem> {
-    if (Modifier.INTERNAL in modifiers || Modifier.PRIVATE in modifiers) return emptyList()
+    if (isInternalOrInsideOne() || Modifier.PRIVATE in modifiers) return emptyList()
 
     return scan
         .handlersOf(this)

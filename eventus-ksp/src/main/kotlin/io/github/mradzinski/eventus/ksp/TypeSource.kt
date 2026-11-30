@@ -2,6 +2,7 @@ package io.github.mradzinski.eventus.ksp
 
 import com.google.devtools.ksp.symbol.KSAnnotation
 import com.google.devtools.ksp.symbol.KSClassDeclaration
+import com.google.devtools.ksp.symbol.KSDeclaration
 import com.google.devtools.ksp.symbol.KSType
 import com.google.devtools.ksp.symbol.KSTypeArgument
 import com.google.devtools.ksp.symbol.KSValueParameter
@@ -42,12 +43,12 @@ internal fun KSValueParameter.qualifiers(): String = annotations
     .joinToString(separator = "") { it.toSource() + " " }
 
 /** Whether this type, or one of its type arguments, is a class that is internal or sits inside one. */
-internal fun KSType.namesInternalType(): Boolean {
-    val enclosing = generateSequence(declaration) { it.parentDeclaration }
+internal fun KSType.namesInternalType(): Boolean =
+    declaration.isInternalOrInsideOne() || arguments.any { it.type?.resolve()?.namesInternalType() == true }
 
-    return enclosing.any { Modifier.INTERNAL in it.modifiers } ||
-        arguments.any { it.type?.resolve()?.namesInternalType() == true }
-}
+/** Whether this declaration is internal, or sits inside a class or object that is: then it is internal too. */
+internal fun KSDeclaration.isInternalOrInsideOne(): Boolean = generateSequence(this) { it.parentDeclaration }
+    .any { Modifier.INTERNAL in it.modifiers }
 
 private fun KSTypeArgument.toSource(): String {
     val type = type?.resolve()

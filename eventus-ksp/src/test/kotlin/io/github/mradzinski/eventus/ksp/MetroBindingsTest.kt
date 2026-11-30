@@ -187,6 +187,27 @@ class MetroBindingsTest {
     }
 
     @Test
+    fun `an interface nested in an internal class gets an internal container`() {
+        val screen = """
+            internal object Screens {
+                $METRO_REQUEST(dev.zacsweers.metro.AppScope::class)
+                interface Rows : ListHandler<ListEvent.Row.Click>
+            }
+
+            internal class RowClickHandler : Screens.Rows ${handlerBody(event = "ListEvent.Row.Click")}
+        """.trimIndent()
+
+        val handlers = allListHandlers.substringBefore("class RowClickHandler")
+        val compiled = compile(listScreen, handlers, screen)
+        val container = compiled.metroBindings.single()
+
+        compiled.problems.shouldBeEmpty()
+        compiled.succeeded shouldBe true
+        container shouldContain "internal object EventusScreens_RowsBindings {"
+        container shouldNotContain "public"
+    }
+
+    @Test
     fun `a public container can provide internal handlers`() {
         val handlers = allListHandlers.replace("class ", "internal class ")
         val compiled = compile(metroListScreen, handlers)
