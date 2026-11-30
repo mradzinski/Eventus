@@ -30,7 +30,7 @@ dependencies:
 
 ```kotlin
 commonTest.dependencies {
-    implementation("io.github.mradzinski:eventus-test:1.0.0-rc03")
+    implementation("io.github.mradzinski:eventus-test:1.0.0")
 }
 ```
 

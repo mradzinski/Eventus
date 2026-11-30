@@ -77,7 +77,7 @@ Add the annotation to the Gradle module's common dependencies:
 
 ```kotlin
 commonMain.dependencies {
-    implementation("io.github.mradzinski:eventus-annotations:1.0.0-rc03")
+    implementation("io.github.mradzinski:eventus-annotations:1.0.0")
 }
 ```
 
@@ -164,7 +164,7 @@ Add the annotation to the dependencies of the Gradle module, next to Metro's own
 
 ```kotlin
 commonMain.dependencies {
-    implementation("io.github.mradzinski:eventus-annotations:1.0.0-rc03")
+    implementation("io.github.mradzinski:eventus-annotations:1.0.0")
 }
 ```
 
