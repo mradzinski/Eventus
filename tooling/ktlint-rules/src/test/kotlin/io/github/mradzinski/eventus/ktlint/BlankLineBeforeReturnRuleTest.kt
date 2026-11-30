@@ -81,7 +81,7 @@ class BlankLineBeforeReturnRuleTest {
     }
 
     @Test
-    fun `leaves alone a first statement, returns inside expressions and returns on the same line`() {
+    fun `leaves alone a first statement and returns inside expressions and returns on the same line`() {
         val code =
             """
             fun f(x: Int?): Int {

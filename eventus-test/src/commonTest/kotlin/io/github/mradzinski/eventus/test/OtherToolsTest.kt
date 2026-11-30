@@ -13,7 +13,7 @@ class OtherToolsTest {
     private val repository = FakeRepository()
 
     @Test
-    fun `Turbine reads the effects and the test reads the same ones`() = runEventHandlerTest(
+    fun `turbine reads the effects and the test reads the same ones`() = runEventHandlerTest(
         handler = OnItemClickHandler(),
         initialState = TestState(),
     ) {
@@ -42,7 +42,7 @@ class OtherToolsTest {
     }
 
     @Test
-    fun `Turbine reads the state beside the recorded states`() = runEventHandlerTest(
+    fun `turbine reads the state beside the recorded states`() = runEventHandlerTest(
         handler = OnRefreshHandler(repository),
         initialState = TestState(),
     ) {

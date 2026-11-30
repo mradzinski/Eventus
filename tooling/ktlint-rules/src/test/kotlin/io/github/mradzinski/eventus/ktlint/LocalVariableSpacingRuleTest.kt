@@ -246,7 +246,7 @@ class LocalVariableSpacingRuleTest {
     }
 
     @Test
-    fun `leaves alone the last statement, statements on one line and class properties`() {
+    fun `leaves alone the last statement and statements on one line and class properties`() {
         val code =
             """
             class C {
