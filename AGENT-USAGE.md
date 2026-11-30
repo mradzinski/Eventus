@@ -1157,6 +1157,10 @@ class ProfileViewModel(
 | `X is inside the sealed event type Y but is neither sealed nor final` / `… but is not sealed` (build) | An abstract class or an open class, or an interface, sits inside a sealed event type, so the events below it cannot be listed. | Make it `sealed`. A class that is an event itself can be made final instead. |
 | `… is private, so the generated Koin module cannot create it` (build) | A handler class is private. | Make it `internal`. |
 | `A and B are two error handlers with the same simple name` (build) | A Koin module is requested and two error handler classes of the module share a simple name; on JavaScript and Wasm Koin would give one for the other. | Rename one of them. |
+| `… must be an 'expect' property in common code` (build) | The `@EventusKoinModule` property is not `expect`. | Write `internal expect val handlersModule: Module` in common code, with no body. |
+| `… must have the type org.koin.core.module.Module` (build) | The `@EventusKoinModule` property has another type. | Give it the type `Module`. |
+| `… is a second @EventusKoinModule property` (build) | A Gradle module has two annotated properties. | Keep one: it holds every handler of the module. |
+| `X is inside Y, which is private, so the generated … cannot create it` (build) | A handler class is nested in a private class or object. With Koin or Metro. | Make `Y` internal. |
 | `… is private, so the generated Metro bindings cannot create it` or `cannot name it` (build) | A handler class or an annotated handler interface is private. | Make it `internal`. |
 | `X takes T in its constructor, which is or holds an internal type, and I is public` (build) | Metro bindings are requested for a public handler interface `I`, and a handler under it takes an internal type. | Make the type public, or make `I` internal. |
 | `… must be an interface that extends EventHandler` (build) | `@ContributesEventHandlers` is on something else. | Put it on the screen's handler interface. |
@@ -1167,6 +1171,8 @@ class ProfileViewModel(
 | `Type of 'val strategy: DispatchStrategy<A>' is not a subtype of … DispatchStrategy<B>` (compile) | The strategy names a type the handler's event is not part of. | Name the event itself or a parent of it. |
 | `The strategy of XHandler failed for X` (uncaught) | A strategy function threw. | Fix the function; it must only compute. |
 | `The observer failed for: …` (uncaught) | An observer threw. | Fix the observer. |
+| `The error handler failed for: X` (uncaught) | The `ErrorHandler` threw while it handled the failure of `X`. Its exception is the cause; the event handler's own failure is attached as suppressed and is what the `Failed` report shows. | Fix the error handler; it must not throw. |
+| `A cancelled event failed in its cleanup: X` (uncaught) | An event handler that was cancelled, such as one a newer event replaced, threw from a `finally`. The event is reported as cancelled and the `ErrorHandler` is not called. | Fix the cleanup so it cannot throw. |
 | `UncompletedCoroutinesError` in a test | The router was given the test's own scope. | Pass `backgroundScope`. |
 | `ksp(...)` fails in a multiplatform module | KSP needs one configuration for each target. | Use `add("ksp<Target>", …)`. |
 
