@@ -1,7 +1,21 @@
 # Emitting an effect
 
 An effect is something only the UI can do, once: show a message, navigate, vibrate. An event handler
-asks for it by emitting the effect through its forwarder, with `emit`:
+asks for it by emitting the effect through its forwarder, with `emit`.
+
+Not sure whether something is an effect? See
+[choosing between an effect and state](choosing-between-an-effect-and-state.md).
+
+## Contents
+
+- [Emitting from an event handler](#emitting-from-an-event-handler)
+- [Declaring the effects of a screen](#declaring-the-effects-of-a-screen)
+- [Emitting from an error handler](#emitting-from-an-error-handler)
+- [Performing the effects in the UI](#performing-the-effects-in-the-ui)
+- [What you can rely on](#what-you-can-rely-on)
+- [Testing an event handler that emits an effect](#testing-an-event-handler-that-emits-an-effect)
+
+## Emitting from an event handler
 
 ```kotlin
 class OnSaveClickHandler(
@@ -24,17 +38,6 @@ class OnSaveClickHandler(
 
 `emit` does not wait for the UI. It hands the effect to the router and the event handler goes on at
 once. The router keeps the effect until the UI collects it.
-
-Not sure whether something is an effect? See
-[choosing between an effect and state](choosing-between-an-effect-and-state.md).
-
-## Contents
-
-- [Declaring the effects of a screen](#declaring-the-effects-of-a-screen)
-- [Emitting from an error handler](#emitting-from-an-error-handler)
-- [Performing the effects in the UI](#performing-the-effects-in-the-ui)
-- [What you can rely on](#what-you-can-rely-on)
-- [Testing an event handler that emits an effect](#testing-an-event-handler-that-emits-an-effect)
 
 ## Declaring the effects of a screen
 

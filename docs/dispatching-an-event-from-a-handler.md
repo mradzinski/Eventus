@@ -2,7 +2,18 @@
 
 Handling one event often has to start another. Adding an item to a cart opens the cart and then
 refreshes its total. A failed request signs the user out. The forwarder dispatches the second
-event with `dispatch`:
+event with `dispatch`.
+
+## Contents
+
+- [Dispatching from an event handler](#dispatching-from-an-event-handler)
+- [Waiting for the event](#waiting-for-the-event)
+- [Dispatching from an error handler](#dispatching-from-an-error-handler)
+- [What you can rely on](#what-you-can-rely-on)
+- [Reusing logic between event handlers](#reusing-logic-between-event-handlers)
+- [Testing an event handler that dispatches an event](#testing-an-event-handler-that-dispatches-an-event)
+
+## Dispatching from an event handler
 
 ```kotlin
 class OnAddToCartHandler(
@@ -27,14 +38,6 @@ class OnAddToCartHandler(
 `OnCartRefresh` is then handled exactly as if the UI had sent it through `onEvent`: by its own event
 handler, under its own [dispatch strategy](choosing-a-dispatch-strategy.md), and with its own
 [reports](logging-events.md).
-
-## Contents
-
-- [Waiting for the event](#waiting-for-the-event)
-- [Dispatching from an error handler](#dispatching-from-an-error-handler)
-- [What you can rely on](#what-you-can-rely-on)
-- [Reusing logic between event handlers](#reusing-logic-between-event-handlers)
-- [Testing an event handler that dispatches an event](#testing-an-event-handler-that-dispatches-an-event)
 
 ## Waiting for the event
 
