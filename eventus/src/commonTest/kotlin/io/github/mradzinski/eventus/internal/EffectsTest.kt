@@ -42,6 +42,29 @@ class EffectsTest {
     }
 
     @Test
+    fun `an effect handed back by a cancelled collector stays ahead of the effects emitted after it`() = runTest {
+        val emitted = Effects<TestEffect>()
+        val received = mutableListOf<TestEffect>()
+        val collector = launch { emitted.flow.collect { received += it } }
+
+        // The collector is waiting. The first effect resumes it, the other two wait in line, and it is
+        // cancelled before it runs again.
+        testScheduler.runCurrent()
+        emitted.emit(Shown("1"))
+        emitted.emit(Shown("2"))
+        emitted.emit(Shown("3"))
+        collector.cancel()
+        testScheduler.runCurrent()
+
+        received.shouldBeEmpty()
+        emitted.flow.test {
+            awaitItem() shouldBe Shown("1")
+            awaitItem() shouldBe Shown("2")
+            awaitItem() shouldBe Shown("3")
+        }
+    }
+
+    @Test
     fun `an effect is delivered once and never again to a later collector`() = runTest {
         val emitted = Effects<TestEffect>()
 
