@@ -218,7 +218,7 @@ Every event needs exactly one handler. With [`eventus-ksp`](#recommended-adding-
 build tells you when one is missing: add an event to `CounterEvent` and forget its handler, and the
 module no longer compiles.
 
-**3. Give the router to the UI through your view model.** The view model has no logic. It takes
+**3. Give the router to the UI through your view model.** The view model handles no event itself. It takes
 the event handlers of `CounterHandler` and delegates `state`, `effects` and `onEvent` to the router.
 
 ```kotlin

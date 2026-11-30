@@ -88,7 +88,8 @@ Follow every one. Each is a way real code breaks.
 5. **Handlers throw.** Do not catch an exception to turn it into a message. Let it reach the
    screen's `ErrorHandler`. Never catch `CancellationException` without rethrowing it. A cancelled
    run is never passed to the `ErrorHandler`.
-6. **The view model has no logic and no base class from Eventus.** It implements `EventRouter` by
+6. **The view model handles no event itself and has no base class from Eventus.** No `when` over
+   events and no function that does an event's work: that is an event handler's. It implements `EventRouter` by
    delegation. The one thing its body may do is send the screen's opening event from `init`. The
    exception is a view model that predates Eventus and is being moved over: see "Migrating a view
    model gradually".
@@ -1229,7 +1230,7 @@ Read the Eventus agent guide (your saved copy, or https://raw.githubusercontent.
 4. Write one handler class for each event. A handler takes only real dependencies in its constructor and uses the state parameter for the state and the forwarder parameter for effects and events. It never catches an exception to show a message.
 5. Choose a strategy for each handler. The default suits quick work. Anything that calls a repository needs a decision: use the skill eventus-choose-strategy.
 6. Write one ErrorHandler class for the screen that turns an exception into an effect or a state.
-7. Write the view model: a constructor and a delegation clause to EventRouter(...), with no logic. If the screen observes data, add one opening event and send it from init.
+7. Write the view model: a constructor and a delegation clause to EventRouter(...). It handles no event itself. If the screen observes data, add one opening event and send it from init.
 8. Register the handlers the way the project does. With a generated Koin module or generated Metro bindings there is nothing to register.
 9. In the UI, read state, call onEvent, and collect effects in exactly one place.
 10. Write one test class for each handler, in the test source set. Build and run the tests for the targets you are allowed to build.
@@ -1341,7 +1342,7 @@ Read the section "The rules" of the Eventus agent guide (your saved copy, or htt
 
 Report each of these as a defect:
 
-- A view model with logic, a when over events, or a function other than what EventRouter gives it. Sending the opening event from init and passing an observer are fine.
+- A view model that handles an event itself: a when over events, or a function that does an event's work. Sending the opening event from init and passing an observer are fine.
 - An event of a sealed event type with no handler class, or with two.
 - A handler whose event type is a sealed or abstract parent.
 - A handler that keeps state of the screen in a property.
