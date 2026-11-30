@@ -24,14 +24,14 @@ includeBuild("tooling/ktlint-rules")
 // The library.
 include(":eventus")
 
-// Optional additions to the library, each published as its own artifact: the annotation that asks for a
-// generated Koin module, the annotation that asks for generated Metro bindings, and the symbol processor that
-// checks every event has a handler and writes both.
+// Published beside the library: one artifact with the two annotations, the one that asks for a generated
+// Koin module and the one that asks for generated Metro bindings, and the symbol processor that checks every
+// event has a handler and writes both.
 include(":eventus-annotations")
 include(":eventus-ksp")
 // Optional helpers for a Compose UI: collecting effects, and telling the router the screen is visible.
 include(":eventus-compose")
-// Optional helper for an app's tests: runs event handlers through a router inside a coroutine test.
+// The helper for an app's tests: runs event handlers through a router inside a coroutine test.
 include(":eventus-test")
 
 // The sample app, wired with Koin: the domain, the data layer, what the screens share, one api and one impl
