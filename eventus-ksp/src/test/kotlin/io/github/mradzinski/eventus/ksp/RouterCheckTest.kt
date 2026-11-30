@@ -128,7 +128,7 @@ class RouterCheckTest {
     }
 
     @Test
-    fun `an event with no handler at all is reported once, as missing`() {
+    fun `an event with no handler at all is reported once as missing`() {
         val source = feature(featureEvents = "data object OnBackClick : TasksEvent", routed = "TasksEvent.OnBackClick")
             .replace("data object OnRefresh : List", "data object OnRefresh : List\ndata object OnMore : List")
 

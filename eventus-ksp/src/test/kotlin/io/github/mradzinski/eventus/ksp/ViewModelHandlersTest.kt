@@ -125,7 +125,7 @@ class ViewModelHandlersTest {
     }
 
     @Test
-    fun `two screens under one interface the whole app shares build, each with its own bindings`() {
+    fun `two screens under one interface the whole app shares build and each has its own bindings`() {
         val withKoin = compile(twoScreens(annotation = ""), koinModuleRequest)
         val withMetro = compile(twoScreens(annotation = IN_APP_SCOPE))
 
