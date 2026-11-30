@@ -330,8 +330,32 @@ class MetroBindingsTest {
         val container = compiled.metroBindings.single()
 
         compiled.succeeded shouldBe true
-        container shouldContain "public object EventusScreensRowsBindings {"
+        container shouldContain "public object EventusScreens_RowsBindings {"
         container shouldContain "fun rowClickHandler(): app.Screens.Rows = app.RowClickHandler()"
+    }
+
+    @Test
+    fun `a nested interface and a top-level one whose names run together get a container each`() {
+        val screens = """
+            object Screens {
+                $METRO_REQUEST(dev.zacsweers.metro.AppScope::class)
+                interface Rows : ListHandler<ListEvent.Row.Click>
+            }
+
+            $METRO_REQUEST(dev.zacsweers.metro.AppScope::class)
+            interface ScreensRows : ListHandler<ListEvent.OnStart>
+
+            class RowClickHandler : Screens.Rows ${handlerBody(event = "ListEvent.Row.Click")}
+
+            class OnStartHandler : ScreensRows ${handlerBody(event = "ListEvent.OnStart")}
+        """.trimIndent()
+
+        val handlers = listHandler(name = "OnSearchHandler", event = "ListEvent.OnSearch")
+        val compiled = compile(listScreen, handlers, screens)
+
+        compiled.problems.shouldBeEmpty()
+        compiled.succeeded shouldBe true
+        compiled.metroBindings shouldHaveSize 2
     }
 
     @Test

@@ -65,11 +65,16 @@ private fun MetroBindings.source(): String {
     """.trimMargin()
 }
 
-/** `EventusTaskListHandlerBindings` for `TaskListHandler`; a nested interface keeps the names around it. */
+/**
+ * `EventusTaskListHandlerBindings` for `TaskListHandler`. A nested interface keeps the names around it,
+ * set apart by an underscore: `Screens.Rows` gives `EventusScreens_RowsBindings`, which a top-level
+ * `ScreensRows` cannot also give.
+ */
 private fun KSClassDeclaration.containerName(): String {
     val nameInPackage = displayName
         .removePrefix(packageName.asString())
-        .replace(oldValue = ".", newValue = "")
+        .removePrefix(".")
+        .replace(oldValue = ".", newValue = "_")
 
     return "Eventus${nameInPackage}Bindings"
 }
