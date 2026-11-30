@@ -1045,6 +1045,8 @@ fun `delete is ignored while a save runs`() = runEventHandlerTest(
     handlers = listOf(OnSaveClickHandler(tasks), OnDeleteClickHandler(tasks)),
     initialState = EditorUiState(),
 ) {
+    tasks.saveTakes = 1.seconds   // the fake's save must still be running when the delete arrives
+
     dispatch(EditorEvent.OnSaveClick, EditorEvent.OnDeleteClick)
 
     assertEquals("#2 OnDeleteClick is ignored", reports.last().toString())

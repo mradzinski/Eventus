@@ -71,6 +71,8 @@ public fun <E : UiEvent, S : UiState, F : UiEffect> runEventHandlerTest(
  *     handlers = listOf(OnSaveClickHandler(tasks), OnDeleteClickHandler(tasks)),
  *     initialState = EditorUiState(),
  * ) {
+ *     tasks.saveTakes = 1.seconds   // the fake's save must still be running when the delete arrives
+ *
  *     dispatch(OnSaveClick, OnDeleteClick)
  *
  *     assertEquals("#2 OnDeleteClick is ignored", reports.last().toString())
