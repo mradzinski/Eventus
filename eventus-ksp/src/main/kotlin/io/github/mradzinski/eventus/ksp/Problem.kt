@@ -2,6 +2,7 @@ package io.github.mradzinski.eventus.ksp
 
 import com.google.devtools.ksp.symbol.ClassKind
 import com.google.devtools.ksp.symbol.KSClassDeclaration
+import com.google.devtools.ksp.symbol.KSDeclaration
 import com.google.devtools.ksp.symbol.KSNode
 import com.google.devtools.ksp.symbol.Modifier
 
@@ -45,9 +46,7 @@ internal fun Scan.routingProblems(): List<Problem> {
 internal fun Scan.koinProblems(): List<Problem> {
     val registered = handlers.map { it.declaration } + errorHandlers
 
-    return registered
-        .filter { Modifier.PRIVATE in it.modifiers }
-        .map { it.privateProblem(generated = "the generated Koin module") }
+    return registered.mapNotNull { it.privateProblem(generated = "the generated Koin module") }
 }
 
 /** The router matches an event by its exact class, so only a handler of one concrete class is ever called. */
@@ -56,10 +55,24 @@ internal fun Handler.isRoutable(): Boolean = routableEvent != null
 /** The event this handler is called for, or null when the router can never call it. */
 internal val Handler.routableEvent: KSClassDeclaration? get() = event?.takeUnless { it.isAbstract }
 
-internal fun KSClassDeclaration.privateProblem(generated: String): Problem = Problem(
-    message = "$displayName is private, so $generated cannot create it. Make it internal.",
-    symbol = this,
-)
+/**
+ * The generated code is in another file, so it cannot name a class that is private, nor one inside a
+ * private class or object. Null when it can.
+ */
+internal fun KSClassDeclaration.privateProblem(generated: String): Problem? {
+    val hidden = generateSequence<KSDeclaration>(this) { it.parentDeclaration }
+        .firstOrNull { Modifier.PRIVATE in it.modifiers }
+        ?: return null
+
+    val message = if (hidden == this) {
+        "$displayName is private, so $generated cannot create it. Make it internal."
+    } else {
+        "$displayName is inside ${hidden.displayName}, which is private, so $generated cannot create it. " +
+            "Make ${hidden.displayName} internal."
+    }
+
+    return Problem(message = message, symbol = this)
+}
 
 /** The concrete event classes of a sealed type, including those of the sealed types nested in it. */
 internal fun KSClassDeclaration.leaves(): List<KSClassDeclaration> = getSealedSubclasses()

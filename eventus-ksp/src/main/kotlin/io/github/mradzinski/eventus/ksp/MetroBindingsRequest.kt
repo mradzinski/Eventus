@@ -55,9 +55,7 @@ private fun Scan.handlersOf(screen: KSClassDeclaration): List<Handler> = handler
 private fun KSClassDeclaration.metroProblems(scan: Scan): List<Problem> {
     val private = scan
         .handlersOf(this)
-        .map { it.declaration }
-        .filter { Modifier.PRIVATE in it.modifiers }
-        .map { it.privateProblem(generated = "the generated Metro bindings") }
+        .mapNotNull { it.declaration.privateProblem(generated = "the generated Metro bindings") }
 
     return listOfNotNull(notHandlerInterfaceProblem(), privateScreenProblem(), unknownScopeProblem()) +
         private +

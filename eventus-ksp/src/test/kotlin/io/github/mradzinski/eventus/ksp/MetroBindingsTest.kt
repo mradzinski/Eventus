@@ -416,6 +416,23 @@ class MetroBindingsTest {
     }
 
     @Test
+    fun `a handler inside a private class fails the build and writes nothing`() {
+        val handlers = allListHandlers.replace(
+            "class OnStartHandler : ListHandler<ListEvent.OnStart> " + handlerBody("ListEvent.OnStart"),
+            "private object Hidden {\n    class OnStartHandler : ListHandler<ListEvent.OnStart> " +
+                handlerBody("ListEvent.OnStart") + "\n}",
+        )
+
+        val compiled = compile(metroListScreen, handlers)
+
+        compiled.metroBindings.shouldBeEmpty()
+        compiled.problems shouldContainExactly listOf(
+            "app.Hidden.OnStartHandler is inside app.Hidden, which is private, so the generated Metro bindings " +
+                "cannot create it. Make app.Hidden internal.",
+        )
+    }
+
+    @Test
     fun `a scope that is not a known class fails the build and writes nothing`() {
         val screen = metroListScreen.replace("dev.zacsweers.metro.AppScope::class", "Missing::class")
 

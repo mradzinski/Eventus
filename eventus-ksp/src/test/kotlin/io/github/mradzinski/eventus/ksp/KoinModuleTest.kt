@@ -266,6 +266,20 @@ class KoinModuleTest {
     }
 
     @Test
+    fun `a handler inside a private class fails the build when a module is requested`() {
+        val handlers = allListHandlers.replace(
+            "class OnStartHandler : ListHandler<ListEvent.OnStart> " + handlerBody("ListEvent.OnStart"),
+            "private object Hidden {\n    class OnStartHandler : ListHandler<ListEvent.OnStart> " +
+                handlerBody("ListEvent.OnStart") + "\n}",
+        )
+
+        compile(listScreen, handlers, koinModuleRequest).problems shouldContainExactly listOf(
+            "app.Hidden.OnStartHandler is inside app.Hidden, which is private, so the generated Koin module " +
+                "cannot create it. Make app.Hidden internal.",
+        )
+    }
+
+    @Test
     fun `a handler the router can never call is left out of the module`() {
         val handler = listHandler(name = "RowHandler", event = "ListEvent.Row")
         val compiled = compile(listScreen, allListHandlers, handler, koinModuleRequest)
