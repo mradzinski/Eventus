@@ -1,5 +1,6 @@
 package io.github.mradzinski.eventus.ksp
 
+import com.google.devtools.ksp.getConstructors
 import com.google.devtools.ksp.processing.Resolver
 import com.google.devtools.ksp.symbol.ClassKind
 import com.google.devtools.ksp.symbol.KSClassDeclaration
@@ -58,7 +59,41 @@ private fun KSClassDeclaration.metroProblems(scan: Scan): List<Problem> {
         .filter { Modifier.PRIVATE in it.modifiers }
         .map { it.privateProblem(generated = "the generated Metro bindings") }
 
-    return listOfNotNull(notHandlerInterfaceProblem(), privateScreenProblem(), unknownScopeProblem()) + private
+    return listOfNotNull(notHandlerInterfaceProblem(), privateScreenProblem(), unknownScopeProblem()) +
+        private +
+        exposedTypeProblems(scan)
+}
+
+/**
+ * The handlers of a public interface whose constructor takes an internal type. The provider of such a
+ * handler names the type in its signature, in a container as visible as the interface, so the generated
+ * code would not compile. Metro's documentation does not cover a provider that is less visible than its
+ * container, so none is generated and the build says what to change.
+ */
+private fun KSClassDeclaration.exposedTypeProblems(scan: Scan): List<Problem> {
+    if (Modifier.INTERNAL in modifiers || Modifier.PRIVATE in modifiers) return emptyList()
+
+    return scan
+        .handlersOf(this)
+        .mapNotNull { handler -> handler.declaration.exposedTypeProblem(screen = this) }
+}
+
+private fun KSClassDeclaration.exposedTypeProblem(screen: KSClassDeclaration): Problem? {
+    if (classKind == ClassKind.OBJECT) return null
+
+    val constructor = primaryConstructor ?: getConstructors().firstOrNull() ?: return null
+
+    val internal = constructor.parameters
+        .map { it.type.resolve() }
+        .firstOrNull { it.namesInternalType() }
+        ?: return null
+
+    return Problem(
+        message = "$displayName takes ${internal.toSource()} in its constructor, which is or holds an internal " +
+            "type, and ${screen.displayName} is public, so the generated Metro bindings would expose that type. " +
+            "Make the type public, or make ${screen.simpleName.asString()} internal.",
+        symbol = this,
+    )
 }
 
 private fun KSClassDeclaration.notHandlerInterfaceProblem(): Problem? {

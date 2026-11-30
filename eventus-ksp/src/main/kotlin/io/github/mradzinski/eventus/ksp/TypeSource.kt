@@ -5,6 +5,7 @@ import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSType
 import com.google.devtools.ksp.symbol.KSTypeArgument
 import com.google.devtools.ksp.symbol.KSValueParameter
+import com.google.devtools.ksp.symbol.Modifier
 import com.google.devtools.ksp.symbol.Variance
 
 // Generated Metro code names the type of every constructor parameter, which the Koin module never does:
@@ -39,6 +40,14 @@ internal fun KSType.toSource(): String {
 internal fun KSValueParameter.qualifiers(): String = annotations
     .filter { it.isQualifier() }
     .joinToString(separator = "") { it.toSource() + " " }
+
+/** Whether this type, or one of its type arguments, is a class that is internal or sits inside one. */
+internal fun KSType.namesInternalType(): Boolean {
+    val enclosing = generateSequence(declaration) { it.parentDeclaration }
+
+    return enclosing.any { Modifier.INTERNAL in it.modifiers } ||
+        arguments.any { it.type?.resolve()?.namesInternalType() == true }
+}
 
 private fun KSTypeArgument.toSource(): String {
     val type = type?.resolve()

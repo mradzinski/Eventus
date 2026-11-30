@@ -1154,6 +1154,7 @@ class ProfileViewModel(
 | `X is inside the sealed event type Y but is neither sealed nor final` / `… but is not sealed` (build) | An abstract class or an open class, or an interface, sits inside a sealed event type, so the events below it cannot be listed. | Make it `sealed`. A class that is an event itself can be made final instead. |
 | `… is private, so the generated Koin module cannot create it` (build) | A handler class is private. | Make it `internal`. |
 | `… is private, so the generated Metro bindings cannot create it` or `cannot name it` (build) | A handler class or an annotated handler interface is private. | Make it `internal`. |
+| `X takes T in its constructor, which is or holds an internal type, and I is public` (build) | Metro bindings are requested for a public handler interface `I`, and a handler under it takes an internal type. | Make the type public, or make `I` internal. |
 | `… must be an interface that extends EventHandler` (build) | `@ContributesEventHandlers` is on something else. | Put it on the screen's handler interface. |
 | `The scope that … gives to @ContributesEventHandlers is not a known class` (build) | The scope does not resolve. | Name an existing class, such as Metro's `AppScope`. |
 | `[Metro/MissingBinding] No binding found for Set<XHandler<*>>` (build) | The graph does not see the generated bindings. | Declare the graph in a platform source set; across Gradle modules, make the handler interface public; check the KSP line of that target. |

@@ -289,6 +289,9 @@ The processor reports a build error when one of these rules is broken:
 - **The interface is not `private`**, and neither is any handler that implements it. The generated
   code is in another file. `internal` is fine.
 - **The scope is a class the compiler can find.**
+- **A handler of a public interface takes no `internal` type in its constructor.** The generated
+  provider names each constructor parameter's type, in a container as visible as the interface. Make
+  the type public, or make the interface `internal`.
 
 Four more things to know:
 

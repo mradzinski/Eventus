@@ -196,6 +196,49 @@ class MetroBindingsTest {
     }
 
     @Test
+    fun `a handler of a public interface that takes an internal type fails the build and writes nothing`() {
+        val handlers = allListHandlers.replace(
+            "class OnSearchHandler(val limit: Int)",
+            "class OnSearchHandler internal constructor(internal val mapper: Mapper)",
+        ) + "\n\ninternal class Mapper"
+
+        val compiled = compile(metroListScreen, handlers)
+
+        compiled.metroBindings.shouldBeEmpty()
+        compiled.problems shouldContainExactly listOf(
+            "app.OnSearchHandler takes app.Mapper in its constructor, which is or holds an internal type, and " +
+                "app.ListHandler is public, so the generated Metro bindings would expose that type. Make the " +
+                "type public, or make ListHandler internal.",
+        )
+    }
+
+    @Test
+    fun `an internal type as a type argument is reported in the same way`() {
+        val handlers = allListHandlers.replace(
+            "class OnSearchHandler(val limit: Int)",
+            "class OnSearchHandler internal constructor(internal val mappers: List<Mapper>)",
+        ) + "\n\ninternal class Mapper"
+
+        compile(metroListScreen, handlers).problems.single() shouldStartWith
+            "app.OnSearchHandler takes kotlin.collections.List<app.Mapper> in its constructor"
+    }
+
+    @Test
+    fun `a handler of an internal interface may take an internal type`() {
+        val screen = metroListScreen.replace("interface ListHandler", "internal interface ListHandler")
+
+        val handlers = allListHandlers
+            .replace("class ", "internal class ")
+            .replace("class OnSearchHandler(val limit: Int)", "class OnSearchHandler(val mapper: Mapper)") +
+            "\n\ninternal class Mapper"
+
+        val compiled = compile(screen, handlers)
+
+        compiled.problems.shouldBeEmpty()
+        compiled.succeeded shouldBe true
+    }
+
+    @Test
     fun `each screen that asks gets a container with its own handlers`() {
         val editor = """
             package editor
