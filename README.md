@@ -26,7 +26,7 @@ one-time effects come back as flows. It runs on **Android, iOS, Desktop and Web*
 | 🔄 | **Survives a rotation** | Lives as long as your view model. Effects wait for the screen. |
 | 📦 | **Two small dependencies** | `kotlinx.coroutines` and `atomicfu`. No Compose, no lifecycle. |
 | 🧵 | **Thread-safe** | Send events from any thread. |
-| 🧪 | **Tests in one call** | Send events, then read the states, effects and failures. |
+| 🧪 | **Tests in one call** | Dispatch events, then read the states, effects and failures. |
 | 🧰 | **Optional extras** | A build-time check, generated Koin or Metro wiring, Compose helpers. |
 
 ## Contents
