@@ -359,6 +359,20 @@ class MetroBindingsTest {
     }
 
     @Test
+    fun `the annotation used through a type alias works like the annotation itself`() {
+        val screen = listScreen.replace(
+            "interface ListHandler",
+            "@Handlers(dev.zacsweers.metro.AppScope::class)\ninterface ListHandler",
+        ) + "\n\ntypealias Handlers = io.github.mradzinski.eventus.metro.ContributesEventHandlers"
+
+        val compiled = compile(screen, allListHandlers)
+
+        compiled.problems.shouldBeEmpty()
+        compiled.succeeded shouldBe true
+        compiled.metroBindings.single() shouldContain "@ContributesTo(dev.zacsweers.metro.AppScope::class)"
+    }
+
+    @Test
     fun `a handler behind an abstract class joins the set of the interface above it`() {
         val handlers = """
             abstract class BaseHandler<E : ListEvent> : ListHandler<E>

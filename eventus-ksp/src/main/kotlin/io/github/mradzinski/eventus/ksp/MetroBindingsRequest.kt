@@ -124,9 +124,16 @@ private fun KSClassDeclaration.unknownScopeProblem(): Problem? {
 
 /** The class given as the scope, or null when it does not resolve. */
 private fun KSClassDeclaration.scope(): KSType? {
-    val annotation = annotations.first { it.annotationType.resolve().declaration.displayName == METRO_ANNOTATION }
+    // Through a type alias too: the annotation may have been given another name.
+    val annotation = annotations.firstOrNull { annotation ->
+        val type = annotation.annotationType
+            .resolve()
+            .toClassType()
 
-    val scope = annotation.arguments.firstOrNull()?.value as? KSType
+        type?.declaration?.displayName == METRO_ANNOTATION
+    }
+
+    val scope = annotation?.arguments?.firstOrNull()?.value as? KSType
 
     return scope?.takeUnless { it.isError }
 }
