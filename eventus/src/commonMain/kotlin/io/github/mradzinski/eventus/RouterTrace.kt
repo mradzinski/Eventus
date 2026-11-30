@@ -102,7 +102,11 @@ public sealed interface RouterTrace<out E : UiEvent> {
             /** The router's scope was cancelled, as when a view model is cleared. */
             public data object ScopeCancelled : Reason
 
-            /** The handler ended by cancellation of its own, such as a timeout that it did not catch. */
+            /**
+             * The app's own code cancelled the run: the handler ended by cancellation of its own, such as a
+             * timeout that it did not catch, or something cancelled the job that [EventForwarder.dispatch]
+             * returned for the event.
+             */
             public data object ByHandler : Reason
         }
     }
