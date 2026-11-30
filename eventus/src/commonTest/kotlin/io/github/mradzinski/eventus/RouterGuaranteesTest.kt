@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 
@@ -59,6 +60,40 @@ class RouterGuaranteesTest {
         seen.last() shouldBe RouterTrace.Cancelled(Observe("a"), 1, RouterTrace.Cancelled.Reason.ScopeCancelled)
         uncaught.shouldBeEmpty()
         router.state.value.log shouldContainExactly listOf("start a", "stop a")
+    }
+
+    @Test
+    fun `an event whose strategy throws gets no report and takes no number`() = runTest {
+        val seen = mutableListOf<RouterTrace<TestEvent>>()
+
+        val failing = DispatchStrategy<Run> { event, _ ->
+            if (event.id ==
+                "bad"
+            ) {
+                error("the strategy fails")
+            } else {
+                Dispatch.Run
+            }
+        }
+
+        val handler = RunHandler(failing).also { it.gate.complete(Unit) }
+
+        val router = EventRouter<TestEvent, TestState, TestEffect>(
+            scope = backgroundScope + CoroutineExceptionHandler { _, _ -> },
+            initialState = TestState(),
+            handlers = listOf(handler),
+            observer = { seen += it },
+        )
+
+        router.onEvent(Run("bad"))
+        router.onEvent(Run("good"))
+        testScheduler.runCurrent()
+
+        seen.map { it.toString() } shouldContainExactly listOf(
+            "#1 Run(id=good) runs",
+            "#1 Run(id=good) started",
+            "#1 Run(id=good) completed",
+        )
     }
 
     private class CleansUpThenFailsHandler : EventHandler<Boom, TestEvent, TestState, TestEffect> {

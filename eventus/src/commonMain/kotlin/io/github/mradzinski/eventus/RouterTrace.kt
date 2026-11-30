@@ -20,7 +20,7 @@ public sealed interface RouterTrace<out E : UiEvent> {
 
     /**
      * The strategy of the event's handler answered [dispatch]. It is the first report of every event,
-     * and the only one of an event that is ignored.
+     * and the only one of an event that is ignored. An event whose strategy throws gets no report.
      *
      * @property replacedOrAwaited The numbers of the events that this one replaces or waits for. Empty for the
      * other answers, and when none of the events the strategy named was still active.
