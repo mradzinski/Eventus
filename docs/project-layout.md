@@ -82,7 +82,7 @@ tests need Chrome, and the iOS tests need a Mac with an iOS simulator:
 ./gradlew :eventus:check
 ```
 
-Run the checks of the optional artifacts:
+Run the checks of the other artifacts:
 
 ```bash
 ./gradlew :eventus-annotations:check :eventus-ksp:check :eventus-compose:check :eventus-test:check
