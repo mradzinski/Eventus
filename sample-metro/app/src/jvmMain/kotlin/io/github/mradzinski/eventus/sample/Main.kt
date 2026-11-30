@@ -15,11 +15,11 @@ import org.jetbrains.compose.resources.stringResource
 fun main() {
     val appGraph = createGraph<AppGraph>()
 
-    application { SampleWindow(appGraph.metroViewModelFactory) }
+    application { sampleWindow(appGraph.metroViewModelFactory) }
 }
 
 @Composable
-private fun ApplicationScope.SampleWindow(viewModelFactory: MetroViewModelFactory) {
+private fun ApplicationScope.sampleWindow(viewModelFactory: MetroViewModelFactory) {
     Window(
         onCloseRequest = ::exitApplication,
         title = stringResource(Res.string.app_name),

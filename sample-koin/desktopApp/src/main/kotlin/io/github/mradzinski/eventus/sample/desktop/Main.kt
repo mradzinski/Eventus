@@ -15,11 +15,11 @@ import org.jetbrains.compose.resources.stringResource
 fun main() {
     startSample()
 
-    application { SampleWindow() }
+    application { sampleWindow() }
 }
 
 @Composable
-private fun ApplicationScope.SampleWindow() {
+private fun ApplicationScope.sampleWindow() {
     Window(
         onCloseRequest = ::exitApplication,
         title = stringResource(Res.string.app_name),
