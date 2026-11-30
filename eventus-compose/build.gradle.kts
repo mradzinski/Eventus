@@ -24,8 +24,15 @@ kotlin {
     abiValidation()
 
     // The tests use one `expect` class, the base class that carries Android's test runner. Kotlin marks
-    // such classes as Beta and warns on every build; this says the use is deliberate. The helpers have none.
-    compilerOptions { freeCompilerArgs.add("-Xexpect-actual-classes") }
+    // such classes as Beta and warns on every build; this says the use is deliberate. The helpers have
+    // none, so only the test compilations get the flag.
+    targets.configureEach {
+        compilations
+            .matching { it.name.contains(other = "test", ignoreCase = true) }
+            .configureEach {
+                compileTaskProvider.configure { compilerOptions.freeCompilerArgs.add("-Xexpect-actual-classes") }
+            }
+    }
 
     android {
         namespace = "io.github.mradzinski.eventus.compose"
