@@ -300,7 +300,8 @@ name.
 
 ## Documentation
 
-Each topic has a page of its own in [`docs/`](docs). They are listed with what most apps need first.
+Each topic has a page of its own on the [documentation site](https://mradzinski.github.io/Eventus/). They
+are listed with what most apps need first.
 
 | Guide | What it covers |
 |---|---|
