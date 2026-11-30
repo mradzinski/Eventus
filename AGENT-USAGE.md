@@ -1001,7 +1001,8 @@ The observer is a `RouterObserver<E>`, a function interface with one function,
 | `was replaced by #2`, `was cancelled with the scope`, `was cancelled by its own handler` | `Cancelled` |
 
 - Every event the router is sent gets a `Dispatched` report first, the first event of a screen
-  included. An ignored event gets no other report. Numbers start at 1, so a screen's opening event
+  included. An ignored event gets no other report. The one exception is an event whose strategy
+  throws: it gets no report at all, and the failure reaches the scope as an uncaught error. Numbers start at 1, so a screen's opening event
   is usually `#1`.
 - An `EffectEmitted` report is delivered at the moment of the emission, for an effect of the event
   handler and for an effect that the `ErrorHandler` emits for that event's failure. The second one

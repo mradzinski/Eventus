@@ -90,7 +90,7 @@ A report is a `RouterTrace`. Every report has the `event` and its `number`.
 
 | Report | It prints as | When |
 |---|---|---|
-| `Dispatched` | `runs`, `is ignored`, `replaces #1` or `waits for #1` | The strategy answered. It is the first report of every event, and the only one of an event that is ignored. |
+| `Dispatched` | `runs`, `is ignored`, `replaces #1` or `waits for #1` | The strategy answered. It is the first report of every event, and the only one of an event that is ignored. An event whose strategy throws gets no report. |
 | `Started` | `started` | The event handler began. An event that waits starts when the events it waits for have ended. |
 | `EffectEmitted` | `emitted ` and the effect | The event handler emitted an effect, or the screen's `ErrorHandler` did while it handled the failure of that event. |
 | `Completed` | `completed` | The event handler returned. |
