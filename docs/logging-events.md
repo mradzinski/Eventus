@@ -141,8 +141,9 @@ observer = { report ->
   is reported before the `Failed` report of the same event.
 - **The UI gets every effect that is reported.** A report takes nothing away from `effects`.
 - **"`#2` replaces `#1`" arrives before "`#1` was replaced by `#2`".**
-- **Your `observer` does not always run on the same thread.** It runs where the reported thing
-  happened: on the thread that sent the event, inside a run, or on the thread that ended a run.
+- **Your `observer` does not always run on the same thread.** It runs on a thread that is handling
+  an event. When several threads are at work, whichever of them is delivering at that moment
+  delivers the reports of the others too. Rely on the order of the reports, never on the thread.
 
 ## The rules of an observer
 

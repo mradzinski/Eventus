@@ -25,8 +25,10 @@ public fun interface RouterObserver<in E : UiEvent> {
     /**
      * Receives one report.
      *
-     * The router calls this where the thing happened: on the thread that sent the event, inside a run,
-     * or on the thread that ended a run. So it must be quick, and it must not wait for anything.
+     * The router calls this on a thread that is handling an event: the one that sent it, one inside a
+     * run, or one that ended a run. When several threads are at work, whichever of them is delivering at
+     * that moment delivers the reports of the others too, so a report is not tied to the thread its event
+     * came from. It must be quick, and it must not wait for anything.
      *
      * If it throws, the event still runs. The failure is not passed to the screen's [ErrorHandler]: it
      * is a mistake in the code, so it fails in the router's scope as an uncaught error. Once that scope

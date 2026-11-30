@@ -1011,8 +1011,9 @@ The observer is a `RouterObserver<E>`, a function interface with one function,
   next `testScheduler.runCurrent()`.
 - The router never calls the observer from two threads at once, so an observer may add to a plain
   list.
-- A `Dispatched` report is delivered inside `onEvent`, on the thread that sent the event. The others
-  are delivered where they happen.
+- Reports are not tied to a thread. When events come from one thread, a report is delivered where
+  the thing happened. When several threads are at work, whichever of them is delivering at that
+  moment delivers the reports of the others too. Rely on the order, never on the thread.
 - Reports arrive in order, one at a time. The observer must be quick. A report has no time; a
   logger adds its own.
 
