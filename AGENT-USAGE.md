@@ -78,7 +78,7 @@ Follow every one. Each is a way real code breaks.
 1. **One event class, one handler class.** Never write a `when` over events in a view model, and
    never register two handlers for one event.
 2. **Declare a screen's events as one sealed type that extends `UiEvent`.** The router matches an
-   event by its exact class. A handler for a sealed or abstract parent is never called, and a sealed
+   event by its exact class. A handler for a sealed or abstract parent, or for a type parameter, is never called, and a sealed
    parent nested in the event type needs no handler: only concrete event classes do.
 3. **A handler holds no state of the screen.** Its constructor takes only real dependencies, such
    as a repository. It reads and changes the screen's state through the `state` parameter of
@@ -1154,7 +1154,7 @@ class ProfileViewModel(
 |---|---|---|
 | `No handler for com.example.X. Add a class that implements EventHandler for it.` (build) | An event has no handler class. | Add the handler class. |
 | `X has two handlers: A and B. An event has exactly one handler.` (build) | Two classes handle one event. | Remove one. |
-| `… is never called: … is sealed or abstract` (build) | A handler names a parent type. | Name one concrete event class. |
+| `… is never called: … is sealed or abstract` / `… is never called: its event type is not one known class` (build) | A handler names a parent type, or a type parameter, as its event. | Name one concrete event class. |
 | `X routes every E, but it can never handle …` (build) | A class implementing `EventRouter<E, …>` routes a type that includes events whose handlers name another event type as their router's. | Give that view model's events a sealed type of their own inside `E`, and route that type. |
 | `V routes E and takes the event handlers of I, and none of them handles that event.` (build) | A view model names the handler interface it takes in its constructor (`handlers: Collection<I<*>>`), and no class that implements `I` handles one of the events it routes. | Give `E` an event handler that implements `I`, or take `E` out of the type that `V` routes. |
 | `X is inside the sealed event type Y but is neither sealed nor final` / `… but is not sealed` (build) | An abstract class or an open class, or an interface, sits inside a sealed event type, so the events below it cannot be listed. | Make it `sealed`. A class that is an event itself can be made final instead. |

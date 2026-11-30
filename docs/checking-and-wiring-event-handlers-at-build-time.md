@@ -135,11 +135,14 @@ val taskListModule = module {
 
 A new event then takes a new event class and a new handler class, and nothing else.
 
-The processor reports a build error when one of these three rules is broken:
+The processor reports a build error when one of these four rules is broken:
 
 - **The property is an `expect` property of Koin's type `Module`**, and a Gradle module has one. It
   holds the handlers of every screen in that Gradle module.
-- **No handler is `private`.** The generated code is in another file. `internal` is fine.
+- **No handler is `private`**, nor inside a private class. The generated code is in another file.
+  `internal` is fine.
+- **No two error handlers of the module have the same simple name.** On JavaScript and Wasm, Koin
+  knows a class by its simple name, so one would be given where the other is asked for.
 - **Every target has its `ksp` line.** A target without one does not compile: the compiler reports
   that the `expect` property has no `actual` declaration there.
 
