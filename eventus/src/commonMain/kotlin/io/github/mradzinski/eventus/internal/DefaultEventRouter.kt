@@ -80,7 +80,15 @@ internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
 
     /** Null without an observer: the router then numbers nothing and builds no report. */
     private val reports: ReportQueue<E>? = observer?.let {
-        ReportQueue(observer = it, lock = lock, onFailure = ::failObserver)
+        // An observer that throws is a mistake in the code, like a strategy that throws: it fails in the
+        // scope as an uncaught error. Once the scope is cancelled the failure is dropped.
+        ReportQueue(
+            observer = it,
+            lock = lock,
+            onFailure = { trace, error ->
+                this.scope.launch { throw IllegalStateException("The observer failed for: $trace", error) }
+            },
+        )
     }
 
     /** How many runs the router is keeping track of. Only for the test that checks nothing is retained. */
@@ -222,15 +230,28 @@ internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
             try {
                 handler.handle(run.event, store, forwarder)
             } catch (@Suppress("TooGenericExceptionCaught") error: Throwable) {
-                // Every failure of an event handler is the error handler's to see, whatever its type.
-                if (error is CancellationException || errorHandler == null) throw error
-
-                errorHandler.handle(run.event, error, store, forwarder)
-                run.handled = error
-
-                throw error
+                throw whatEnds(run, error, forwarder)
             }
         }
+    }
+
+    /**
+     * What the run of an event handler that threw [error] ends with, after the error handler has seen it.
+     * Every failure of an event handler is the error handler's to see, whatever its type.
+     */
+    private suspend fun whatEnds(
+        run: ActiveRun<E>,
+        error: Throwable,
+        forwarder: EventForwarder<E, F>,
+    ): Throwable {
+        if (error is CancellationException) return error
+
+        if (errorHandler == null) return error
+
+        run.handled = error
+        run.errorHandlerFailure = failureOf { errorHandler.handle(run.event, error, store, forwarder) }
+
+        return error
     }
 
     /**
@@ -252,16 +273,26 @@ internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
 
     /**
      * Without an error handler a failure goes to the exception handler of the scope. With one, the
-     * failure it has handled ends here. Any other failure of [run] came from the error handler itself,
-     * which is a mistake in the code: it fails in the scope as an uncaught error.
+     * failure it has handled ends here. A failure of the error handler itself is a mistake in the code:
+     * it fails in the scope as an uncaught error, while the run still ends with the event handler's own
+     * failure, which is what its report shows.
      */
     private fun errorContext(run: ActiveRun<E>): CoroutineContext {
         if (errorHandler == null) return EmptyCoroutineContext
 
         return CoroutineExceptionHandler { _, error ->
-            if (error === run.handled) return@CoroutineExceptionHandler
+            val failure = run.errorHandlerFailure
 
-            scope.launch { throw IllegalStateException("The error handler failed for: ${run.event}", error) }
+            // The failure the error handler has handled ends here.
+            if (error === run.handled && failure == null) return@CoroutineExceptionHandler
+
+            // What the error handler threw is raised with the failure it was handling attached, so neither
+            // hides the other. Any other failure of the run never reached the error handler.
+            val uncaught = IllegalStateException("The error handler failed for: ${run.event}", failure ?: error)
+
+            if (failure != null) uncaught.addSuppressed(error)
+
+            scope.launch { throw uncaught }
         }
     }
 
@@ -277,14 +308,6 @@ internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
         reports?.deliver(batch)
     }
 
-    /**
-     * An observer that throws is a mistake in the code, like a strategy that throws: it fails in the
-     * scope as an uncaught error. Once the scope is cancelled the failure is dropped.
-     */
-    private fun failObserver(trace: RouterTrace<E>, error: Throwable) {
-        scope.launch { throw IllegalStateException("The observer failed for: $trace", error) }
-    }
-
     /** A run that is running or waiting. Its [job] is set, and [replacedBy] changed, under the lock. */
     private class ActiveRun<E : UiEvent>(val event: E, val number: Long) {
 
@@ -293,8 +316,11 @@ internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
         /** The number of the first event whose strategy replaced this run, if any. */
         var replacedBy: Long? = null
 
-        /** The failure of this run that the error handler has handled, set before the job ends. */
+        /** The failure of this run that was given to the error handler, set before the job ends. */
         var handled: Throwable? = null
+
+        /** What the error handler itself threw while handling it, if anything. */
+        var errorHandlerFailure: Throwable? = null
 
         /**
          * The runs that have to end before this one starts: those its strategy said to wait for, and
@@ -347,4 +373,21 @@ private fun Dispatch.namedEvents(): Set<UiEvent> = when (this) {
     is Dispatch.Ignore -> emptySet()
     is Dispatch.WaitFor -> events.toSet()
     is Dispatch.Replace -> events.toSet()
+}
+
+/**
+ * Runs [block] and returns what it threw, or null. A cancellation is not a failure and goes on: the error
+ * handler is cancelled with its event.
+ */
+private suspend fun failureOf(block: suspend () -> Unit): Throwable? {
+    @Suppress("TooGenericExceptionCaught")
+    return try {
+        block()
+
+        null
+    } catch (failure: Throwable) {
+        if (failure is CancellationException) throw failure
+
+        failure
+    }
 }

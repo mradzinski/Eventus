@@ -1,12 +1,16 @@
 package io.github.mradzinski.eventus
 
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.test.runTest
 
 /** Events that an event handler or an error handler dispatches with `EventForwarder.dispatch`. */
@@ -130,6 +134,54 @@ class DispatchingEventsTest {
         uncaught.map { it.message } shouldContainExactly listOf("The error handler failed for: Boom")
         uncaught.map { it.cause?.message } shouldContainExactly listOf("bad error handler")
         router.state.value.log shouldContainExactly listOf("tick")
+    }
+
+    @Test
+    fun `an error handler that throws does not hide the failure it was handling`() = runTest {
+        val uncaught = mutableListOf<Throwable>()
+        val reports = mutableListOf<RouterTrace<TestEvent>>()
+
+        val router = router(
+            scope = backgroundScope + CoroutineExceptionHandler { _, error -> uncaught += error },
+            handlers = listOf(BoomHandler()),
+            errorHandler = { _, _, _, _ -> error("bad error handler") },
+            observer = { reports += it },
+        )
+
+        router.onEvent(Boom)
+        testScheduler.runCurrent()
+
+        val failed = reports
+            .filterIsInstance<RouterTrace.Failed<TestEvent>>()
+            .single()
+
+        failed.error.message shouldBe "boom"
+        uncaught.single().cause?.message shouldBe "bad error handler"
+        uncaught.single().suppressedExceptions.map { it.message } shouldContainExactly listOf("boom")
+    }
+
+    @Test
+    fun `a failure of work that an event handler started on its own still reaches the scope`() = runTest {
+        val uncaught = mutableListOf<Throwable>()
+        val handled = mutableListOf<Throwable>()
+
+        val router = router(
+            scope = backgroundScope + CoroutineExceptionHandler { _, error -> uncaught += error },
+            handlers = listOf(
+                RunThen { _, _ ->
+                    supervisorScope {
+                        launch { error("upload failed") }
+                    }
+                },
+            ),
+            errorHandler = { _, error, _, _ -> handled += error },
+        )
+
+        router.onEvent(Run("a"))
+        testScheduler.runCurrent()
+
+        handled.shouldBeEmpty()
+        uncaught.map { it.cause?.message } shouldContainExactly listOf("upload failed")
     }
 
     @Test
