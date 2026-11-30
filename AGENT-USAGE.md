@@ -1253,7 +1253,7 @@ description: "Make a screen that uses the Eventus library react to something new
 Read the Eventus agent guide (your saved copy, or https://raw.githubusercontent.com/mradzinski/Eventus/main/AGENT-USAGE.md) if you have not in this session.
 
 1. Add one event class to the screen's sealed event type. Name it after what happened, such as OnSaveClick, not after what to do.
-2. Add one handler class for it that implements the screen's handler interface. Do not add a branch to another handler and do not put logic in the view model.
+2. Add one handler class for it that implements the screen's handler interface. Do not add a branch to another handler and do not handle the event in the view model.
 3. Decide the strategy: use the skill eventus-choose-strategy.
 4. Decide what the handler produces. What the screen must still show if drawn again is state. What the UI does once is an effect. Work that needs no UI is done through the handler's dependencies.
 5. If the handler changes data that the screen observes from a repository, call the repository and write nothing to the state. A value that comes from the event may be saved as it is; never compute the value to save from the current state.
@@ -1367,7 +1367,7 @@ Report each of these as a defect:
 ## Before you finish
 
 - Every event of every sealed event type has exactly one handler class.
-- No view model contains logic or a `when` over events.
+- No view model handles an event itself: no `when` over events and no function that does an event's work.
 - Every strategy other than `Concurrent` names a type in brackets.
 - No handler catches an exception only to show a message.
 - The project builds for every target, and each new handler has a test.
