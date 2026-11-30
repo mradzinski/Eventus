@@ -111,11 +111,15 @@ fun `delete is ignored while a save runs`() = runEventHandlerTest(
     handlers = listOf(OnSaveClickHandler(tasks), OnDeleteClickHandler(tasks)),
     initialState = EditorUiState(),
 ) {
+    tasks.saveTakes = 1.seconds
+
     dispatch(OnSaveClick, OnDeleteClick)
 
     reports.last().toString() shouldBe "#2 OnDeleteClick is ignored"
 }
 ```
+
+The fake's save takes a second here, so the save is still running when the delete arrives.
 
 `dispatch` accepts every event of the screen. An event whose event handler is not in the list throws
 "No handler registered for …", as it would in the app.
