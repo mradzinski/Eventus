@@ -99,11 +99,6 @@ internal val listViewModel: String = """
     ) : io.github.mradzinski.eventus.EventRouter<ListEvent, ListState, ListEffect> by router
 """.trimIndent()
 
-/** What the processor says of [handler], given by its full name, when it implements `EventHandler` itself. */
-internal fun implementsDirectly(handler: String): String =
-    "$handler implements EventHandler directly. An event handler implements a handler interface: declare one " +
-        "that extends EventHandler, and implement that."
-
 /** The request for a generated Koin module, as an app writes it in common code. */
 internal val koinModuleRequest: String = """
     @io.github.mradzinski.eventus.koin.EventusKoinModule

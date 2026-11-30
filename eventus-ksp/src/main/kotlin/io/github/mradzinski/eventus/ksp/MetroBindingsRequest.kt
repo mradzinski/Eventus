@@ -22,7 +22,7 @@ internal fun Resolver.metroBindingsRequest(scan: Scan): MetroBindingsRequest {
         .sortedBy { it.displayName }
         .toList()
 
-    val problems = screens.flatMap { it.metroProblems(scan) } + scan.underSeveralOf(screens)
+    val problems = screens.flatMap { it.metroProblems(scan) }
     val broken = problems.map { it.symbol }
 
     // A screen with nothing to contribute gets no container: Metro then reports the missing set itself.
@@ -60,28 +60,6 @@ private fun KSClassDeclaration.metroProblems(scan: Scan): List<Problem> {
 
     return listOfNotNull(notHandlerInterfaceProblem(), privateScreenProblem(), unknownScopeProblem()) + private
 }
-
-/**
- * The handlers under more than one of the [annotated] interfaces, as when one of two annotated interfaces
- * extends the other. Such a handler would be in the bindings of each.
- */
-private fun Scan.underSeveralOf(annotated: List<KSClassDeclaration>): List<Problem> = handlers
-    .sortedBy { it.declaration.displayName }
-    .mapNotNull { handler ->
-        val names = annotated
-            .filter { handler.reaches(it) }
-            .map { it.displayName }
-
-        if (names.size < 2) return@mapNotNull null
-
-        Problem(
-            message = "${handler.declaration.displayName} is under more than one handler interface that asks " +
-                "for Metro bindings: ${names.dropLast(1).joinToString()} and ${names.last()}. It would be in the " +
-                "bindings of each, and an event handler goes into one set of bindings. Annotate only one of " +
-                "them, or implement only one of them.",
-            symbol = handler.declaration,
-        )
-    }
 
 private fun KSClassDeclaration.notHandlerInterfaceProblem(): Problem? {
     if (classKind == ClassKind.INTERFACE && isSubtypeOf(EVENT_HANDLER)) return null

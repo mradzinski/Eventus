@@ -18,6 +18,11 @@ private const val IN_APP_SCOPE = "$METRO_REQUEST(dev.zacsweers.metro.AppScope::c
  */
 class ViewModelHandlersTest {
 
+    private val startDirectly = allListHandlers.replace(
+        "class OnStartHandler : ListHandler<ListEvent.OnStart>",
+        "class OnStartHandler : $EVENT_HANDLER<ListEvent.OnStart, ListEvent, ListState, ListEffect>",
+    )
+
     private val startUnderAClass = allListHandlers.replace(
         "class OnStartHandler : ListHandler<ListEvent.OnStart>",
         "class OnStartHandler : Base<ListEvent.OnStart>()",
@@ -206,8 +211,9 @@ class ViewModelHandlersTest {
         compile(listScreen, startUnderAClass, viewModel).problems shouldContainExactly listOf(startUncovered)
     }
 
+    // Its type admits only handlers that name ListEvent, so the compiler has checked what it can be given.
     @Test
-    fun `a view model that takes its handlers as plain EventHandler fails the build`() {
+    fun `a view model that takes its handlers as EventHandler itself builds in every setup`() {
         val viewModel = """
             class ListViewModel(
                 handlers: Collection<$EVENT_HANDLER<*, ListEvent, ListState, ListEffect>>,
@@ -215,28 +221,25 @@ class ViewModelHandlersTest {
             ) : io.github.mradzinski.eventus.EventRouter<ListEvent, ListState, ListEffect> by router
         """.trimIndent()
 
-        val expected = listOf(
-            "app.ListViewModel takes its event handlers as EventHandler. A view model takes the event handlers " +
-                "of a handler interface: declare one that extends EventHandler, and take those.",
-        )
-
-        compile(listScreen, allListHandlers, viewModel).problems shouldContainExactly expected
-        compile(metroListScreen, allListHandlers, viewModel).problems shouldContainExactly expected
-        compile(listScreen, allListHandlers, viewModel, koinModuleRequest).problems shouldContainExactly expected
+        compile(listScreen, allListHandlers, viewModel).problems.shouldBeEmpty()
+        compile(metroListScreen, allListHandlers, viewModel).problems.shouldBeEmpty()
+        compile(listScreen, allListHandlers, viewModel, koinModuleRequest).problems.shouldBeEmpty()
     }
 
     @Test
-    fun `a view model that takes plain EventHandler through a type alias fails the build too`() {
-        val viewModel = """
-            typealias ListHandlers = Set<$EVENT_HANDLER<*, ListEvent, ListState, ListEffect>>
+    fun `an event handler that implements EventHandler itself builds in every setup`() {
+        compile(listScreen, startDirectly).problems.shouldBeEmpty()
+        compile(metroListScreen, startDirectly).problems.shouldBeEmpty()
+        compile(listScreen, startDirectly, koinModuleRequest).problems.shouldBeEmpty()
+    }
 
-            class ListViewModel(
-                handlers: ListHandlers,
-                router: io.github.mradzinski.eventus.EventRouter<ListEvent, ListState, ListEffect>,
-            ) : io.github.mradzinski.eventus.EventRouter<ListEvent, ListState, ListEffect> by router
-        """.trimIndent()
+    @Test
+    fun `an event whose only handler implements EventHandler itself has none in its view model`() {
+        compile(listScreen, startDirectly, listViewModel).problems shouldContainExactly listOf(startUncovered)
+        compile(metroListScreen, startDirectly, listViewModel).problems shouldContainExactly listOf(startUncovered)
 
-        compile(listScreen, allListHandlers, viewModel).problems shouldHaveSize 1
+        compile(listScreen, startDirectly, listViewModel, koinModuleRequest).problems shouldContainExactly
+            listOf(startUncovered)
     }
 
     // Such a class is given no handlers, so there is nothing of it to check.
@@ -252,8 +255,9 @@ class ViewModelHandlersTest {
         compile(listScreen, allListHandlers, listViewModel, wrapper).problems.shouldBeEmpty()
     }
 
+    // Each set holds the classes that implement its interface, as the Koin module binds a handler to both.
     @Test
-    fun `a handler under two interfaces that both ask for Metro bindings fails the build`() {
+    fun `a handler under two interfaces that both ask for Metro bindings is in the bindings of each`() {
         val narrow = """
             $IN_APP_SCOPE
             interface NarrowHandler<E : ListEvent> : ListHandler<E>
@@ -264,11 +268,13 @@ class ViewModelHandlersTest {
             "class OnStartHandler : NarrowHandler<ListEvent.OnStart>",
         )
 
-        compile(metroListScreen, handlers, narrow).problems shouldContainExactly listOf(
-            "app.OnStartHandler is under more than one handler interface that asks for Metro bindings: " +
-                "app.ListHandler and app.NarrowHandler. It would be in the bindings of each, and an event handler " +
-                "goes into one set of bindings. Annotate only one of them, or implement only one of them.",
-        )
+        val withMetro = compile(metroListScreen, handlers, narrow)
+
+        withMetro.problems.shouldBeEmpty()
+        withMetro.succeeded shouldBe true
+        withMetro.metroBindings shouldHaveSize 2
+        withMetro.metroBindings.count { "app.OnStartHandler()" in it } shouldBe 2
+        compile(listScreen, handlers, narrow.replace(IN_APP_SCOPE, ""), koinModuleRequest).problems.shouldBeEmpty()
     }
 
     private val eachMissesTheOther = listOf(

@@ -11,16 +11,13 @@ package io.github.mradzinski.eventus.ksp
  * without one the router fails when the event is sent. This says nothing about a handler class outside
  * that interface: leaving a class out of it can be by design.
  *
- * A view model that takes its handlers as `EventHandler` itself is reported: the handler interface is the
- * type every container can be asked for, and the one this check goes by. A class that takes no handlers
- * at all, such as one that wraps another router, is left alone. Which interface a view model takes is
- * never guessed from the shape of the types.
+ * A view model that names no handler interface is left alone: one that takes its handlers as
+ * `EventHandler` itself, whose type already admits only handlers that name its event type, and one that
+ * takes no handlers at all, such as a class that wraps another router. Which interface a view model
+ * takes is never guessed from the shape of the types.
  */
-internal fun Scan.viewModelProblems(): List<Problem> {
-    val uncovered = uncoveredEvents(handled = handledEvents()).map { it.problem() }
-
-    return uncovered + plainHandlersProblems()
-}
+internal fun Scan.viewModelProblems(): List<Problem> = uncoveredEvents(handled = handledEvents())
+    .map { it.problem() }
 
 /** An event that [router] routes while none of the handlers it takes handles it. */
 private class Uncovered(val router: Router, val event: String)
@@ -40,24 +37,9 @@ private fun Scan.uncoveredEvents(handled: Set<String>): List<Uncovered> = router
             .map { it.displayName }
             .filter { it !in given && it !in ofOtherScreens }
             .sorted()
-            .filterNot { isExplainedElsewhere(it) }
+            .filter { it in handled }
             .map { event -> Uncovered(router, event) }
     }
-
-/**
- * Whether another check already reports why [event] has no handler here, so that one mistake gets one
- * line: no class handles it at all, or the one that does implements `EventHandler` directly and so is
- * among the handlers of no screen.
- */
-private fun Scan.isExplainedElsewhere(event: String): Boolean = handlers
-    .filter { it.routableEvent?.displayName == event }
-    .all { it.isDirect }
-
-/** The view models that take their handlers as `EventHandler` itself. */
-private fun Scan.plainHandlersProblems(): List<Problem> = routers
-    .filter { it.takesPlainHandlers }
-    .sortedBy { it.declaration.displayName }
-    .map { it.plainHandlersProblem() }
 
 /** The concrete events of this module that a handler the router can call handles. */
 private fun Scan.handledEvents(): Set<String> = handlers
@@ -79,9 +61,3 @@ private fun Uncovered.problem(): Problem {
         symbol = router.declaration,
     )
 }
-
-private fun Router.plainHandlersProblem(): Problem = Problem(
-    message = "${declaration.displayName} takes its event handlers as EventHandler. A view model takes the event " +
-        "handlers of a handler interface: declare one that extends EventHandler, and take those.",
-    symbol = declaration,
-)

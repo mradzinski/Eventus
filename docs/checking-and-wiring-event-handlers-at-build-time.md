@@ -47,13 +47,6 @@ line:
   the view model routes, the build fails: the router would only find out when the event is sent. The
   error names the view model and the event. Give the event a handler that implements the interface,
   or take the event out of the type the view model routes.
-- **A view model that takes its event handlers as plain `EventHandler`**, as in
-  `handlers: Collection<EventHandler<*, ListEvent, ListState, ListEffect>>`. A view model takes the
-  event handlers of the screen's handler interface: that is the type a container is asked for, and
-  the one the check above goes by. Write `handlers: Collection<ListHandler<*>>`.
-- **An event handler that implements `EventHandler` directly**, as in
-  `class OnOpenHandler : EventHandler<OnOpen, ListEvent, ListState, ListEffect>`. Every event handler
-  implements the screen's handler interface: `class OnOpenHandler : ListHandler<OnOpen>`.
 - **A handler the router can never call**: one whose event type is a sealed or abstract type, or a type
   parameter. The router sends an event to the handler of its exact class.
 - **A view model that routes a wider type than it can handle.** A class that implements
@@ -152,7 +145,8 @@ The processor reports a build error when one of these three rules is broken:
 
 The view model asks Koin for the handler interface of its screen. The generated module binds a handler
 to every type between it and `EventHandler`, so a handler with a base class or a narrower interface of
-its own is still found by the screen's interface.
+its own is still found by the screen's interface. It binds none to `EventHandler` itself: asking Koin
+for that type returns nothing.
 
 The generated module resolves each constructor parameter of a handler with Koin's `get()`. `expect`
 exists only in a multiplatform module, so a module with a single platform gets the check but not the
@@ -295,7 +289,6 @@ The processor reports a build error when one of these rules is broken:
 - **The interface is not `private`**, and neither is any handler that implements it. The generated
   code is in another file. `internal` is fine.
 - **The scope is a class the compiler can find.**
-- **No event handler is under two annotated interfaces**, also when one of them extends the other.
 
 Four more things to know:
 

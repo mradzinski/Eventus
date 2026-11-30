@@ -36,9 +36,12 @@ class KoinModuleTest {
         val compiled = compile(listScreen, allListHandlers, koinModuleRequest)
 
         compiled.definitions() shouldContainExactly listOf(
-            "factory(named(\"app.OnSearchHandler\")) { app.OnSearchHandler(get()) } bind app.ListHandler::class",
-            "factory(named(\"app.OnStartHandler\")) { app.OnStartHandler() } bind app.ListHandler::class",
-            "factory(named(\"app.RowClickHandler\")) { app.RowClickHandler() } bind app.ListHandler::class",
+            "factory(named(\"app.OnSearchHandler\")) { app.OnSearchHandler(get()) }" +
+                " bind app.ListHandler::class",
+            "factory(named(\"app.OnStartHandler\")) { app.OnStartHandler() }" +
+                " bind app.ListHandler::class",
+            "factory(named(\"app.RowClickHandler\")) { app.RowClickHandler() }" +
+                " bind app.ListHandler::class",
         )
     }
 

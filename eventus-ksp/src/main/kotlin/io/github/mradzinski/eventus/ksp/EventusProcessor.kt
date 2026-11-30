@@ -25,7 +25,6 @@ internal class EventusProcessor(private val logger: KSPLogger, private val codeG
         val metro = resolver.metroBindingsRequest(scan)
 
         val problems = scan.routingProblems() +
-            scan.directHandlerProblems() +
             scan.viewModelProblems() +
             request.problems +
             koinProblems +

@@ -23,9 +23,6 @@ internal class Handler(
         .flatten()
         .distinctBy { it.displayName }
 
-    /** Whether it implements `EventHandler` itself and nothing else that does. */
-    val isDirect: Boolean = through.isEmpty()
-
     /** Whether [type] is on one of its ways to `EventHandler`. */
     fun reaches(type: KSClassDeclaration): Boolean = through.any { it.displayName == type.displayName }
 }
@@ -37,8 +34,6 @@ internal class Router(
     val event: KSClassDeclaration?,
     /** The handler interfaces whose handlers it takes, as in `handlers: Collection<ListHandler<*>>`. */
     val takes: List<KSClassDeclaration> = emptyList(),
-    /** Whether it takes handlers as `EventHandler` itself, which does not say whose they are. */
-    val takesPlainHandlers: Boolean = false,
 )
 
 /** What the processor found in the sources of one Gradle module. */
@@ -119,7 +114,6 @@ private fun KSClassDeclaration.toRouter(): Router? {
         declaration = this,
         event = event?.declaration,
         takes = handlerInterfacesTaken(),
-        takesPlainHandlers = typesTaken().any { it.displayName == EVENT_HANDLER },
     )
 }
 

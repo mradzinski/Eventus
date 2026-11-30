@@ -785,11 +785,9 @@ state.updateOptimistically(
 ## Dependency injection
 
 A view model takes its handlers as a `Collection`. Give each screen a handler interface, as in
-"Adding a screen", so the view model can ask for the handlers of its own screen. Never type that
-parameter as plain `EventHandler` (`Collection<EventHandler<*, E, S, F>>`): with `eventus-ksp` it
-fails the build. Never write a handler class that implements
-`EventHandler` directly either: with `eventus-ksp` that fails the build too, with Koin, with Metro and
-with neither.
+"Adding a screen", so the view model can ask for the handlers of its own screen. Implement that
+interface in every handler and take `Collection<I<*>>` in the view model: a container such as Koin
+finds handlers by that type, and the build-time check of a view model goes by it.
 
 By hand:
 
@@ -1152,10 +1150,7 @@ class ProfileViewModel(
 | `X has two handlers: A and B. An event has exactly one handler.` (build) | Two classes handle one event. | Remove one. |
 | `… is never called: … is sealed or abstract` (build) | A handler names a parent type. | Name one concrete event class. |
 | `X routes every E, but it can never handle …` (build) | A class implementing `EventRouter<E, …>` routes a type that includes events whose handlers name another event type as their router's. | Give that view model's events a sealed type of their own inside `E`, and route that type. |
-| `X implements EventHandler directly. An event handler implements a handler interface` (build) | A handler class implements `EventHandler` itself. Reported with Koin, with Metro and with neither. | Give the screen a handler interface and implement it. |
 | `V routes E and takes the event handlers of I, and none of them handles that event.` (build) | A view model names the handler interface it takes in its constructor (`handlers: Collection<I<*>>`), and no class that implements `I` handles one of the events it routes. | Give `E` an event handler that implements `I`, or take `E` out of the type that `V` routes. |
-| `V takes its event handlers as EventHandler. A view model takes the event handlers of a handler interface` (build) | A view model's constructor takes `Collection<EventHandler<*, E, S, F>>` or `Set<EventHandler<…>>`. | Give the screen a handler interface and take `Collection<I<*>>`. |
-| `X is under more than one handler interface that asks for Metro bindings: A and B.` (build) | Two interfaces annotated with `@ContributesEventHandlers`, one extending the other, both reach the handler. | Annotate only one of them, or implement only one of them. |
 | `X is inside the sealed event type Y but is neither sealed nor final` / `… but is not sealed` (build) | An abstract class or an open class, or an interface, sits inside a sealed event type, so the events below it cannot be listed. | Make it `sealed`. A class that is an event itself can be made final instead. |
 | `… is private, so the generated Koin module cannot create it` (build) | A handler class is private. | Make it `internal`. |
 | `… is private, so the generated Metro bindings cannot create it` or `cannot name it` (build) | A handler class or an annotated handler interface is private. | Make it `internal`. |

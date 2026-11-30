@@ -64,6 +64,8 @@ private fun KSPropertyDeclaration.source(definitions: List<String>): String {
 /**
  * One line of the module: the handler as a factory, bound to every type between it and `EventHandler`, on
  * every way there, so that the handler interface of its screen is among them however the handler is written.
+ * It is not bound to `EventHandler` itself: asking Koin for that type would return the handlers of every
+ * screen, so it returns none, and a view model asks for its screen's handler interface.
  *
  * The factory is named after the handler's full name. On JS and Wasm Koin knows a class by its simple name
  * only, so without a name of its own a handler would silently replace the handler of the same simple name
