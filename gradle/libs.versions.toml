@@ -1,135 +1,92 @@
 [versions]
-# The latest stable releases as of 2026-11-20. Apps that use the library need at least this Kotlin version.
-kotlin = "2.4.21"
-kotlinxCoroutines = "1.11.0"
-# The lock that makes the router safe to call from any thread.
-atomicfu = "0.33.0"
 agp = "9.5.1"
-mavenPublish = "0.37.0"
-# Writes the API documentation that is published with the library, from its KDoc. Build-time only.
-dokka = "2.3.0"
-# The symbol processor API that eventus-ksp is written against. It runs in the build of an app, never in the app.
-ksp = "2.3.14"
-# Compiles small sources with the processor applied, for the tests of eventus-ksp. Test tooling only.
-kctfork = "0.14.0"
-# Metro, a dependency injection compiler plugin. Used only by the tests of eventus-ksp and by sample-metro,
-# which show the bindings generated for it working. It never reaches a published artifact.
-metro = "1.6.0"
-# Build-time code quality tools: they never reach consumers of the library.
+androidCompileSdk = "37"
+androidMinSdk = "24"
+androidxCompose = "1.12.1"
+atomicfu = "0.33.0"
+compose = "1.12.2"
+composeMaterial3 = "1.9.0"
 detekt = "2.0.0-alpha.6"
+dokka = "2.3.0"
+junit = "4.13.2"
+kctfork = "0.14.0"
+kermit = "2.2.0"
+koin = "4.2.2"
+kotest = "6.2.7"
+kotlin = "2.4.21"
+kotlinxCollectionsImmutable = "0.5.2"
+kotlinxCoroutines = "1.11.0"
+kover = "0.9.11"
+ksp = "2.3.14"
 ktlint = "1.8.0"
 ktlintGradle = "14.2.0"
-# 0.9.7 and older crash on the Android KMP plugin's host tests.
-kover = "0.9.11"
-# Runs Android's own code on the computer, so the Compose helpers' tests can run for Android without an emulator.
-robolectric = "4.18.1"
-# The Android release that Compose Multiplatform 1.12.2 resolves to on Android.
-androidxCompose = "1.12.1"
-# The project's own ktlint rules (tooling/ktlint-rules) are tested with these. Build tooling only.
-junit = "4.13.2"
-slf4j = "2.0.20"
-# Test libraries only, in the library and the sample: they never reach consumers of the library.
-kotest = "6.2.7"
-turbine = "1.2.1"
-# Sample apps only, from here to the end of the versions: the library uses none of these.
-compose = "1.12.2"
-# Material 3 is versioned on its own; 1.9.0 is its latest stable release.
-composeMaterial3 = "1.9.0"
 lifecycle = "2.11.0"
+mavenPublish = "0.37.0"
+metro = "1.6.0"
 navigation3 = "1.2.0"
-# Ties the back stack to the browser's Back button, until Navigation 3 does it by itself (CMP-8924).
 navigation3Browser = "1.1.0"
-koin = "4.2.2"
-kermit = "2.2.0"
-kotlinxSerialization = "1.13.0"
-kotlinxCollectionsImmutable = "0.5.2"
-androidCompileSdk = "37"
-# 24 for every module, the library included: Compose Multiplatform's Android artifacts require it, and all of
-# Eventus's artifacts ask for the same Android release.
-androidMinSdk = "24"
+robolectric = "4.18.1"
+slf4j = "2.0.20"
+turbine = "1.2.1"
 
 [libraries]
-kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
-kotlinx-atomicfu = { module = "org.jetbrains.kotlinx:atomicfu", version.ref = "atomicfu" }
-
-# Tests.
-kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
-kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
-# Assertions that read as sentences and say what was wrong when they fail. Used with kotlin.test's runner.
-kotest-assertions-core = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
-# Reads what a Flow emits, one item at a time.
-turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
-# Lists the subclasses of a sealed type, for the sample's "every event has a handler" tests. JVM only.
-kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect", version.ref = "kotlin" }
-
-# eventus-ksp: the processor API, and what its tests compile with.
-ksp-api = { module = "com.google.devtools.ksp:symbol-processing-api", version.ref = "ksp" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version = "1.13.0" }
+androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest", version.ref = "androidxCompose" }
+androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core", version = "3.7.0" }
+compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose" }
+compose-material-icons-core = { module = "org.jetbrains.compose.material:material-icons-core", version = "1.7.3" }
+compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeMaterial3" }
+compose-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "compose" }
+compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose" }
+compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose" }
+compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "compose" }
+compose-ui-tooling-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "compose" }
+eventus-ktlint-rules = { group = "io.github.mradzinski.eventus", name = "ktlint-rules" }
+junit = { module = "junit:junit", version.ref = "junit" }
 kctfork-core = { module = "dev.zacsweers.kctfork:core", version.ref = "kctfork" }
 kctfork-ksp = { module = "dev.zacsweers.kctfork:ksp", version.ref = "kctfork" }
-# The parts of KSP that kctfork runs the processor with. Named here to keep them on the version of the API
-# above: kctfork asks for an older one, and KSP's parts do not work across versions.
+kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
+koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koin" }
+koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koin" }
+koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
+kotest-assertions-core = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
+kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect", version.ref = "kotlin" }
+kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
+kotlinx-atomicfu = { module = "org.jetbrains.kotlinx:atomicfu", version.ref = "atomicfu" }
+kotlinx-collections-immutable = { module = "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "kotlinxCollectionsImmutable" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
+kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "kotlinxCoroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
 ksp-aa-embeddable = { module = "com.google.devtools.ksp:symbol-processing-aa-embeddable", version.ref = "ksp" }
+ksp-api = { module = "com.google.devtools.ksp:symbol-processing-api", version.ref = "ksp" }
 ksp-common-deps = { module = "com.google.devtools.ksp:symbol-processing-common-deps", version.ref = "ksp" }
-metro-runtime = { module = "dev.zacsweers.metro:runtime", version.ref = "metro" }
-# sample-metro: Metro's helpers for view models in Compose and for creating an Android activity from the graph.
-metrox-viewmodel-compose = { module = "dev.zacsweers.metro:metrox-viewmodel-compose", version.ref = "metro" }
-metrox-android = { module = "dev.zacsweers.metro:metrox-android", version.ref = "metro" }
-
-# The project's own ktlint rules, built from tooling/ktlint-rules (an included build), not from a repository.
-eventus-ktlint-rules = { group = "io.github.mradzinski.eventus", name = "ktlint-rules" }
 ktlint-cli-ruleset-core = { module = "com.pinterest.ktlint:ktlint-cli-ruleset-core", version.ref = "ktlint" }
 ktlint-rule-engine = { module = "com.pinterest.ktlint:ktlint-rule-engine", version.ref = "ktlint" }
 ktlint-rule-engine-core = { module = "com.pinterest.ktlint:ktlint-rule-engine-core", version.ref = "ktlint" }
-junit = { module = "junit:junit", version.ref = "junit" }
-slf4j-nop = { module = "org.slf4j:slf4j-nop", version.ref = "slf4j" }
-
-# eventus-compose: the Compose runtime and the lifecycle's Compose APIs it is written against, and what its
-# tests draw with. The sample uses them too.
-compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose" }
-compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "compose" }
-robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
-# Declares the empty activity that a Compose UI test draws in on Android.
-androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest", version.ref = "androidxCompose" }
-# Compose's Android test code brings Espresso 3.5.0, which calls an Android method that newer Android releases no
-# longer have (InputManager.getInstance). 3.7.0 is the stable release that works there.
-androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core", version = "3.7.0" }
-
-# Sample apps only: UI, navigation, view models, dependency injection and what they need.
-compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose" }
-compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose" }
-compose-ui-tooling-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "compose" }
-compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeMaterial3" }
-# The icon set stopped at 1.7.3: it is no longer released with new Compose versions.
-compose-material-icons-core = { module = "org.jetbrains.compose.material:material-icons-core", version = "1.7.3" }
-compose-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "compose" }
-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
-navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
-navigation3-browser = { module = "com.github.terrakok:navigation3-browser", version.ref = "navigation3Browser" }
+lifecycle-runtime-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 lifecycle-viewmodel-navigation3 = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }
-lifecycle-runtime-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
-koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
-koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koin" }
-koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koin" }
-kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
-kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
-kotlinx-collections-immutable = { module = "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "kotlinxCollectionsImmutable" }
-# Gives desktop the main dispatcher that view models run on.
-kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "kotlinxCoroutines" }
-androidx-activity-compose = { module = "androidx.activity:activity-compose", version = "1.13.0" }
+metro-runtime = { module = "dev.zacsweers.metro:runtime", version.ref = "metro" }
+metrox-android = { module = "dev.zacsweers.metro:metrox-android", version.ref = "metro" }
+metrox-viewmodel-compose = { module = "dev.zacsweers.metro:metrox-viewmodel-compose", version.ref = "metro" }
+navigation3-browser = { module = "com.github.terrakok:navigation3-browser", version.ref = "navigation3Browser" }
+navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
+navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+slf4j-nop = { module = "org.slf4j:slf4j-nop", version.ref = "slf4j" }
+turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 
 [plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose" }
+detekt = { id = "dev.detekt", version.ref = "detekt" }
+dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
-kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
-kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
-compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose" }
-android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
-android-application = { id = "com.android.application", version.ref = "agp" }
-maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "mavenPublish" }
-detekt = { id = "dev.detekt", version.ref = "detekt" }
-ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintGradle" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
-dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintGradle" }
+maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "mavenPublish" }
 metro = { id = "dev.zacsweers.metro", version.ref = "metro" }
