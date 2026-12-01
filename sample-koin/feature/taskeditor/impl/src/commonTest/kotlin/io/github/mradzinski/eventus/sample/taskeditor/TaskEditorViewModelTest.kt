@@ -4,7 +4,6 @@ import app.cash.turbine.test
 import io.github.mradzinski.eventus.sample.domain.OfflineException
 import io.github.mradzinski.eventus.sample.taskeditor.handlers.OnSaveClickHandler
 import io.github.mradzinski.eventus.sample.taskeditor.handlers.OnScreenOpenedHandler
-import io.github.mradzinski.eventus.sample.taskeditor.handlers.OnTitleChangeHandler
 import io.github.mradzinski.eventus.sample.testing.FakeTaskRepository
 import io.github.mradzinski.eventus.sample.testing.silentLogger
 import io.github.mradzinski.eventus.sample.testing.task
@@ -35,8 +34,7 @@ class TaskEditorViewModelTest {
         val viewModel = viewModel(taskId = 1L)
 
         testScheduler.runCurrent()
-        viewModel.onEvent(TaskEditorEvent.OnTitleChange(title = "Dentist at nine"))
-        viewModel.onEvent(TaskEditorEvent.OnSaveClick)
+        viewModel.onEvent(TaskEditorEvent.OnSaveClick(title = "Dentist at nine", notes = ""))
         testScheduler.runCurrent()
 
         tasks.tasks.value shouldBe listOf(task(id = 1L, title = "Dentist at nine"))
@@ -50,13 +48,11 @@ class TaskEditorViewModelTest {
         val viewModel = viewModel(taskId = null)
 
         testScheduler.runCurrent()
-        viewModel.onEvent(TaskEditorEvent.OnTitleChange(title = "Dentist"))
-        testScheduler.runCurrent()
         tasks.failure = OfflineException()
-        viewModel.onEvent(TaskEditorEvent.OnSaveClick)
+        viewModel.onEvent(TaskEditorEvent.OnSaveClick(title = "Dentist", notes = ""))
         testScheduler.runCurrent()
 
-        viewModel.state.value shouldBe TaskEditorUiState.Editing(taskId = null, title = "Dentist")
+        viewModel.state.value shouldBe TaskEditorUiState.Editing(taskId = null)
         viewModel.effects.test {
             awaitItem() shouldBe TaskEditorEffect.ShowFailure(FailureReason.Offline)
         }
@@ -66,7 +62,6 @@ class TaskEditorViewModelTest {
         taskId = taskId,
         handlers = listOf(
             OnScreenOpenedHandler(tasks),
-            OnTitleChangeHandler(),
             OnSaveClickHandler(tasks),
         ),
         errorHandler = TaskEditorErrorHandler(),

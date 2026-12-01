@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -36,10 +35,15 @@ import io.github.mradzinski.eventus.sample.resources.task_editor_new_title
 import io.github.mradzinski.eventus.sample.resources.task_editor_retry
 import io.github.mradzinski.eventus.sample.resources.task_editor_save
 import io.github.mradzinski.eventus.sample.resources.task_editor_title_missing
+import io.github.mradzinski.eventus.sample.resources.task_editor_title_too_long
+import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorUiState.Editing.Error
+import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorUiState.Editing.Error.ErrorType
+import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorUiState.Editing.Error.ErrorType.MISSING_TITLE
+import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorUiState.Editing.Error.ErrorType.TITLE_TOO_LONG
 import io.github.mradzinski.eventus.sample.ui.AppTopBar
 import io.github.mradzinski.eventus.sample.ui.FailureReason
-import io.github.mradzinski.eventus.sample.ui.collectText
 import io.github.mradzinski.eventus.sample.ui.failureText
+import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
 /** The widest the form gets, so it stays readable on a tablet or a desktop window. */
@@ -118,32 +122,27 @@ private fun Loading() {
 
 @Composable
 private fun Form(form: TaskEditorUiState.Editing, onEvent: (TaskEditorEvent) -> Unit) {
+    // The fields keep the text, starting from the task as it was loaded. Typing sends nothing: Save sends
+    // the text. A warning follows the field, so it goes as soon as the user fixes the title.
+    val fields = rememberTaskEditorFields(form)
+
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp),
     ) {
-        // Each field holds its own text, starting from the task as it was loaded. The form in the state
-        // hears about what the user types, to have it when the user saves, and does not drive the fields.
-        val title = rememberTextFieldState(initialText = form.title)
-
-        val notes = rememberTextFieldState(initialText = form.notes)
-
-        title.collectText { onEvent(TaskEditorEvent.OnTitleChange(it)) }
-        notes.collectText { onEvent(TaskEditorEvent.OnNotesChange(it)) }
-
         OutlinedTextField(
-            state = title,
+            state = fields.title,
             label = { Text(stringResource(Res.string.task_editor_field_title)) },
-            isError = form.titleMissing,
-            supportingText = { TitleHint(titleMissing = form.titleMissing) },
+            isError = fields.titleError != null,
+            supportingText = { TitleHint(error = fields.titleError) },
             lineLimits = TextFieldLineLimits.SingleLine,
             modifier = Modifier.fillMaxWidth(),
         )
 
         OutlinedTextField(
-            state = notes,
+            state = fields.notes,
             label = { Text(stringResource(Res.string.task_editor_field_notes)) },
             lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = NOTES_LINES),
             modifier = Modifier.fillMaxWidth(),
@@ -158,7 +157,14 @@ private fun Form(form: TaskEditorUiState.Editing, onEvent: (TaskEditorEvent) -> 
         }
 
         Button(
-            onClick = { onEvent(TaskEditorEvent.OnSaveClick) },
+            onClick = {
+                val save = TaskEditorEvent.OnSaveClick(
+                    title = fields.title.text.toString(),
+                    notes = fields.notes.text.toString(),
+                )
+
+                onEvent(save)
+            },
             enabled = !form.saving,
             modifier = Modifier.align(Alignment.End),
         ) {
@@ -192,8 +198,12 @@ private fun DoneCheckbox(done: Boolean, onDoneChange: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun TitleHint(titleMissing: Boolean) {
-    if (titleMissing) Text(stringResource(Res.string.task_editor_title_missing))
+private fun TitleHint(error: ErrorType?) {
+    when (error) {
+        MISSING_TITLE -> Text(stringResource(Res.string.task_editor_title_missing))
+        TITLE_TOO_LONG -> Text(stringResource(Res.string.task_editor_title_too_long, TITLE_MAX_LENGTH))
+        null -> Unit
+    }
 }
 
 @Composable
@@ -226,7 +236,7 @@ private fun TaskEditorScreenEditingPreview() {
                 title = "",
                 notes = "Ask for a morning slot.",
                 done = true,
-                titleMissing = true,
+                errors = persistentListOf(Error(MISSING_TITLE)),
             ),
             onEvent = {},
             snackbarHostState = remember { SnackbarHostState() },

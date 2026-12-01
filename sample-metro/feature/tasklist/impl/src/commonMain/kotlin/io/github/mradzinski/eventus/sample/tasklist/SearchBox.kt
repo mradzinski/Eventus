@@ -19,7 +19,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun SearchBox(query: String, onEvent: (TaskListEvent) -> Unit) {
     val search = rememberTextFieldState(initialText = query)
 
-    search.collectText { onEvent(TaskListEvent.OnSearchChange(it)) }
+    search.collectText(known = query) { onEvent(TaskListEvent.OnSearchChange(it)) }
 
     OutlinedTextField(
         state = search,

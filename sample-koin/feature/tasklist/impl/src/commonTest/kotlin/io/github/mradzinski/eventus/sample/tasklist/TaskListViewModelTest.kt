@@ -12,6 +12,7 @@ import io.github.mradzinski.eventus.sample.testing.task
 import io.github.mradzinski.eventus.sample.ui.FailureReason
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -28,7 +29,7 @@ class TaskListViewModelTest {
 
         testScheduler.runCurrent()
 
-        viewModel.state.value.content shouldBe Content.Loaded(listOf(task(id = 1L)))
+        viewModel.state.value.content shouldBe Content.Loaded(persistentListOf(task(id = 1L)))
     }
 
     @Test
@@ -39,7 +40,7 @@ class TaskListViewModelTest {
         tasks.tasks.value = emptyList()
         testScheduler.runCurrent()
 
-        viewModel.state.value.content shouldBe Content.Loaded(emptyList())
+        viewModel.state.value.content shouldBe Content.Loaded(persistentListOf())
     }
 
     @Test

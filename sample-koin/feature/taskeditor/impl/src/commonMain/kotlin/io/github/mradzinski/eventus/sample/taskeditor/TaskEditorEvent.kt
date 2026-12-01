@@ -10,13 +10,10 @@ sealed interface TaskEditorEvent : UiEvent {
 
     data object OnRetryClick : TaskEditorEvent
 
-    data class OnTitleChange(val title: String) : TaskEditorEvent
-
-    data class OnNotesChange(val notes: String) : TaskEditorEvent
-
     data class OnDoneChange(val done: Boolean) : TaskEditorEvent
 
-    data object OnSaveClick : TaskEditorEvent
+    /** Sent with the text of the fields when the user taps Save. Typing sends nothing: the fields keep the text. */
+    data class OnSaveClick(val title: String, val notes: String) : TaskEditorEvent
 
     data object OnBackClick : TaskEditorEvent
 }

@@ -647,14 +647,15 @@ override suspend fun handle(
 
 A text field holds its own text; the screen's state does not drive it. Give the field a
 `TextFieldState` and send the event handler what the user typed. Never write
-`TextField(value = state.query, onValueChange = { onEvent(…) })`.
+`TextField(value = state.query, onValueChange = { onEvent(…) })`. A form sends nothing while the
+user types: its submit event carries the fields' text, as in `OnSaveClick(title = title.text.toString())`.
 
 ```kotlin
-val search = rememberTextFieldState()
+val search = rememberTextFieldState(initialText = state.query)
 
 LaunchedEffect(search) {
     snapshotFlow { search.text.toString() }
-        .drop(1)   // the text the field starts with is not something the user typed
+        .dropWhile { it == state.query }   // the state already has the text the field starts with
         .collect { onEvent(SearchEvent.OnQueryChange(it)) }
 }
 

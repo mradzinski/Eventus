@@ -2,6 +2,8 @@ package io.github.mradzinski.eventus.sample.tasklist
 
 import io.github.mradzinski.eventus.UiState
 import io.github.mradzinski.eventus.sample.domain.Task
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 
 /**
  * What the task list shows.
@@ -24,13 +26,15 @@ data class TaskListUiState(
         data object Loading : Content
 
         /** @property tasks Every task there is, before the search filters them. It can be empty. */
-        data class Loaded(val tasks: List<Task>) : Content
+        data class Loaded(val tasks: ImmutableList<Task>) : Content
     }
 }
 
 /** The tasks to list: the loaded ones whose title contains [TaskListUiState.query]. */
-fun TaskListUiState.Content.Loaded.matching(query: String): List<Task> {
+fun TaskListUiState.Content.Loaded.matching(query: String): ImmutableList<Task> {
     if (query.isBlank()) return tasks
 
-    return tasks.filter { it.title.contains(query, ignoreCase = true) }
+    return tasks
+        .filter { it.title.contains(query, ignoreCase = true) }
+        .toImmutableList()
 }

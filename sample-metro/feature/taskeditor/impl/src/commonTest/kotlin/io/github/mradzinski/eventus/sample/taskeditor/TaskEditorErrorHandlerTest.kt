@@ -20,7 +20,7 @@ class TaskEditorErrorHandlerTest {
         initialState = form,
         errorHandler = TaskEditorErrorHandler(),
     ) {
-        dispatch(OnSaveClick)
+        dispatch(OnSaveClick(title = "Dentist", notes = ""))
 
         state shouldBe form
         effects shouldContainExactly listOf(TaskEditorEffect.ShowFailure(FailureReason.Offline))

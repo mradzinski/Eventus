@@ -53,6 +53,7 @@ kotlin {
             implementation(projects.eventusCompose)
 
             implementation(libs.compose.runtime)
+            implementation(libs.kotlinx.collections.immutable)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
             implementation(libs.compose.ui.tooling.preview)
@@ -77,6 +78,11 @@ kotlin {
             implementation(libs.kotlin.reflect)
         }
     }
+}
+
+// Task comes from core/domain, which the Compose compiler does not compile: the file tells it Task is stable.
+composeCompiler {
+    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("config/compose-stability.conf"))
 }
 
 dependencies {

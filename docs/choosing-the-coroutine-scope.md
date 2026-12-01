@@ -116,8 +116,8 @@ Switch(
 )
 ```
 
-A text field is the exception: it holds its own text, and the screen sends the event handler what
-was typed. See [debouncing](debouncing.md).
+A text field is the exception: it holds its own text, and the event that needs the text carries it,
+such as Save. See [debouncing](debouncing.md) for a search that runs as the user types.
 
 ### Slow work belongs in the repository
 

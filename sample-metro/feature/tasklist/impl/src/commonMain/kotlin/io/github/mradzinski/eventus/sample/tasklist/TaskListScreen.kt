@@ -43,6 +43,8 @@ import io.github.mradzinski.eventus.sample.resources.task_list_no_matches
 import io.github.mradzinski.eventus.sample.resources.task_list_refresh
 import io.github.mradzinski.eventus.sample.resources.task_list_title
 import io.github.mradzinski.eventus.sample.ui.AppTopBar
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
 /** The widest the content gets, so the list stays readable on a tablet or a desktop window. */
@@ -149,7 +151,7 @@ private fun Loading() {
 
 @Composable
 private fun Tasks(
-    tasks: List<Task>,
+    tasks: ImmutableList<Task>,
     query: String,
     onEvent: (TaskListEvent) -> Unit,
 ) {
@@ -246,7 +248,7 @@ private fun TaskListScreenLoadedPreview() {
             state = TaskListUiState(
                 refreshing = true,
                 content = TaskListUiState.Content.Loaded(
-                    tasks = listOf(
+                    tasks = persistentListOf(
                         Task(id = 1L, title = "Book the dentist", notes = "Ask for a morning slot.", done = false),
                         Task(id = 2L, title = "Water the plants", notes = "", done = true),
                     ),
@@ -279,7 +281,7 @@ private fun TaskListScreenNoMatchesPreview() {
         TaskListScreen(
             state = TaskListUiState(
                 query = "taxes",
-                content = TaskListUiState.Content.Loaded(tasks = emptyList()),
+                content = TaskListUiState.Content.Loaded(tasks = persistentListOf()),
             ),
             onEvent = {},
             snackbarHostState = remember { SnackbarHostState() },

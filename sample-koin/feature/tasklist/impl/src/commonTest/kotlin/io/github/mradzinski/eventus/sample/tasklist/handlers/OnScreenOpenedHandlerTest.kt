@@ -8,6 +8,7 @@ import io.github.mradzinski.eventus.sample.testing.task
 import io.github.mradzinski.eventus.test.runEventHandlerTest
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
+import kotlinx.collections.immutable.persistentListOf
 
 class OnScreenOpenedHandlerTest {
 
@@ -20,10 +21,10 @@ class OnScreenOpenedHandlerTest {
     ) {
         dispatch(OnScreenOpened)
 
-        state.content shouldBe Content.Loaded(listOf(task(id = 1L)))
+        state.content shouldBe Content.Loaded(persistentListOf(task(id = 1L)))
 
         tasks.tasks.value = listOf(task(id = 1L), task(id = 2L))
 
-        state.content shouldBe Content.Loaded(listOf(task(id = 1L), task(id = 2L)))
+        state.content shouldBe Content.Loaded(persistentListOf(task(id = 1L), task(id = 2L)))
     }
 }

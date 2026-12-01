@@ -9,11 +9,18 @@ import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorEvent
 import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorEvent.OnSaveClick
 import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorHandler
 import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorUiState
+import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorUiState.Editing.Error
+import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorUiState.Editing.Error.ErrorType.MISSING_TITLE
+import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorUiState.Editing.Error.ErrorType.TITLE_TOO_LONG
 import io.github.mradzinski.eventus.sample.taskeditor.updateEditing
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 /**
- * Saves the form and leaves the editor. `DropIfAlreadyRunning` ignores a second tap while the save is under way.
- * A save that fails throws: the screen's error handler tells the user, and the form stays as it was.
+ * Saves the text the event carries and leaves the editor. A title that is missing or too long saves nothing:
+ * the handler records the errors, which the screen shows on the field. `DropIfAlreadyRunning` ignores a
+ * second tap while the save is under way. A save that fails throws: the screen's error handler tells the
+ * user, and the form stays as it was.
  */
 class OnSaveClickHandler(private val tasks: TaskRepository) : TaskEditorHandler<OnSaveClick> {
 
@@ -27,19 +34,24 @@ class OnSaveClickHandler(private val tasks: TaskRepository) : TaskEditorHandler<
     ) {
         val form = state.current as? TaskEditorUiState.Editing ?: return
 
-        if (form.title.isBlank()) {
-            state.updateEditing { it.copy(titleMissing = true) }
+        val errors = listOf(MISSING_TITLE, TITLE_TOO_LONG)
+            .filter { it.appliesTo(event.title) }
+            .map(::Error)
+            .toImmutableList()
+
+        if (errors.isNotEmpty()) {
+            state.updateEditing { it.copy(errors = errors) }
 
             return
         }
 
-        state.updateEditing { it.copy(saving = true) }
+        state.updateEditing { it.copy(saving = true, errors = persistentListOf()) }
 
         try {
             tasks.save(
                 id = form.taskId,
-                title = form.title.trim(),
-                notes = form.notes.trim(),
+                title = event.title.trim(),
+                notes = event.notes.trim(),
             )
 
             forwarder.emit(TaskEditorEffect.Close)

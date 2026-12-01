@@ -58,18 +58,22 @@ Two things to get right:
 
 ```kotlin
 @Composable
-fun SearchBox(onEvent: (TaskListEvent) -> Unit) {
-    val search = rememberTextFieldState()
+fun SearchBox(query: String, onEvent: (TaskListEvent) -> Unit) {
+    val search = rememberTextFieldState(initialText = query)
 
     LaunchedEffect(search) {
         snapshotFlow { search.text.toString() }
-            .drop(1)   // the text the field starts with is not something the user typed
+            .dropWhile { it == query }   // the state already has the text the field starts with
             .collect { onEvent(TaskListEvent.OnSearchChange(it)) }
     }
 
     TextField(state = search, lineLimits = TextFieldLineLimits.SingleLine)
 }
 ```
+
+`dropWhile` leaves out the text the field starts with only when the state already has it. A search
+the field restored after the app was stopped in the background is not in the new view model's
+state, so it is sent.
 
 The screen's state then holds what the results are for, not what the field shows. This is how
 [Android's guide to text fields](https://developer.android.com/develop/ui/compose/text/user-input)

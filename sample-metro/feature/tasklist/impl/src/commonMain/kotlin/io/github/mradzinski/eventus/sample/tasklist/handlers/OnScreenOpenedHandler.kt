@@ -10,6 +10,7 @@ import io.github.mradzinski.eventus.sample.tasklist.TaskListEvent.OnScreenOpened
 import io.github.mradzinski.eventus.sample.tasklist.TaskListHandler
 import io.github.mradzinski.eventus.sample.tasklist.TaskListUiState
 import io.github.mradzinski.eventus.sample.tasklist.TaskListUiState.Content
+import kotlinx.collections.immutable.toImmutableList
 
 /**
  * Keeps the list up to date. It never returns by itself, so it runs until the view model is cleared.
@@ -28,7 +29,7 @@ class OnScreenOpenedHandler(private val tasks: TaskRepository) : TaskListHandler
         tasks
             .observeTasks()
             .collect { loaded ->
-                state.update { it.copy(content = Content.Loaded(loaded)) }
+                state.update { it.copy(content = Content.Loaded(loaded.toImmutableList())) }
             }
     }
 }

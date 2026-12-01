@@ -24,8 +24,8 @@ sealed interface TasksEvent : UiEvent {
     }
 
     sealed interface Editor : TasksEvent {
-        data class OnTitleChange(val title: String) : Editor
-        data object OnSaveClick : Editor
+        data class OnDoneChange(val done: Boolean) : Editor
+        data class OnSaveClick(val title: String) : Editor
     }
 }
 ```

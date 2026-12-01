@@ -40,7 +40,7 @@ The examples on this page give each screen a handler interface, as
 
 | Strategy | An event arrives while an earlier one is active | A real case |
 |---|---|---|
-| `Concurrent` (default) | Both run at once. | Typing in a text field. |
+| `Concurrent` (default) | Both run at once. | A switch that only changes what the screen shows. |
 | `Latest<T>()` | The earlier one is cancelled, and the new one runs once it has ended. | A search box. |
 | `Sequential<T>()` | The new one waits, and they run in the order they were sent. | The plus button of a quantity. |
 | `DropIfAlreadyRunning<T>()` | The new one is ignored. | A Pay button tapped twice. |
@@ -67,21 +67,20 @@ because it looks at nothing.
 Use `Concurrent` when an event does something quick and two of them cannot get in each other's way.
 Most events are like this, which is why it is the default and you write nothing.
 
-**A real case:** the name field of a profile form. Every keystroke sends `OnNameChange`, and the
-handler copies the text into the form in the state, where the Save event handler will read it. The
-field itself holds the text it shows: see [debouncing](debouncing.md).
+**A real case:** the "Show completed" switch of a task list. Each change sends
+`OnShowCompletedChange` with the switch's new value, and the event handler puts it in the state.
 
 ```kotlin
-class OnNameChangeHandler : ProfileHandler<OnNameChange> {
+class OnShowCompletedChangeHandler : TaskListHandler<OnShowCompletedChange> {
 
-    override val eventType = OnNameChange::class
+    override val eventType = OnShowCompletedChange::class
 
     override suspend fun handle(
-        event: OnNameChange,
-        state: UiStateStore<ProfileUiState>,
-        forwarder: EventForwarder<ProfileEvent, ProfileEffect>,
+        event: OnShowCompletedChange,
+        state: UiStateStore<TaskListUiState>,
+        forwarder: EventForwarder<TaskListEvent, TaskListEffect>,
     ) {
-        state.update { it.copy(name = event.name) }
+        state.update { it.copy(showCompleted = event.show) }
     }
 }
 ```
@@ -268,7 +267,7 @@ nothing, and the other way round.
 ```kotlin
 sealed interface EditorEvent : UiEvent {
 
-    data class OnNameChange(val name: String) : EditorEvent
+    data class OnDoneChange(val done: Boolean) : EditorEvent
 
     /** The actions that change the task on the server. Only one of them runs at a time. */
     sealed interface OnChangeClick : EditorEvent
@@ -287,7 +286,7 @@ val oneChangeAtATime = DispatchStrategy.DropIfAlreadyRunning<EditorEvent.OnChang
 |---|---|
 | Taps Save. | Starts the save. |
 | Taps Delete while the save is running. | Ignores the tap. |
-| Types in the name field. | Runs it: `OnNameChange` is not an `OnChangeClick`. |
+| Ticks Done. | Runs it: `OnDoneChange` is not an `OnChangeClick`. |
 | Taps Delete after the save has ended. | Starts the delete. |
 
 ### Several events in order: `Sequential<T>()`
