@@ -1,5 +1,5 @@
 [versions]
-agp = "9.5.1"
+agp = "9.5.3"
 androidCompileSdk = "37"
 androidMinSdk = "24"
 androidxCompose = "1.12.1"
@@ -9,7 +9,7 @@ composeMaterial3 = "1.9.0"
 detekt = "2.0.0-alpha.6"
 dokka = "2.3.0"
 junit = "4.13.2"
-kctfork = "0.14.0"
+kctfork = "0.15.0"
 kermit = "2.2.0"
 koin = "4.2.2"
 kotest = "6.2.7"
@@ -25,6 +25,7 @@ mavenPublish = "0.37.0"
 metro = "1.6.0"
 navigation3 = "1.2.0"
 navigation3Browser = "1.1.0"
+navigation3Runtime = "1.2.2"
 robolectric = "4.18.1"
 slf4j = "2.0.20"
 turbine = "1.2.1"
@@ -57,9 +58,7 @@ kotlinx-collections-immutable = { module = "org.jetbrains.kotlinx:kotlinx-collec
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
-ksp-aa-embeddable = { module = "com.google.devtools.ksp:symbol-processing-aa-embeddable", version.ref = "ksp" }
 ksp-api = { module = "com.google.devtools.ksp:symbol-processing-api", version.ref = "ksp" }
-ksp-common-deps = { module = "com.google.devtools.ksp:symbol-processing-common-deps", version.ref = "ksp" }
 ktlint-cli-ruleset-core = { module = "com.pinterest.ktlint:ktlint-cli-ruleset-core", version.ref = "ktlint" }
 ktlint-rule-engine = { module = "com.pinterest.ktlint:ktlint-rule-engine", version.ref = "ktlint" }
 ktlint-rule-engine-core = { module = "com.pinterest.ktlint:ktlint-rule-engine-core", version.ref = "ktlint" }
@@ -70,7 +69,7 @@ metro-runtime = { module = "dev.zacsweers.metro:runtime", version.ref = "metro" 
 metrox-android = { module = "dev.zacsweers.metro:metrox-android", version.ref = "metro" }
 metrox-viewmodel-compose = { module = "dev.zacsweers.metro:metrox-viewmodel-compose", version.ref = "metro" }
 navigation3-browser = { module = "com.github.terrakok:navigation3-browser", version.ref = "navigation3Browser" }
-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
+navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3Runtime" }
 navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 slf4j-nop = { module = "org.slf4j:slf4j-nop", version.ref = "slf4j" }

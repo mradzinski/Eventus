@@ -1,6 +1,9 @@
+import org.gradle.api.attributes.java.TargetJvmVersion
+import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.jvm.tasks.Jar
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 // A symbol processor: it runs inside the build of an app that uses Eventus and is never part of the app.
 // It is a JVM library whatever the app targets, because the build runs on the JVM.
@@ -27,6 +30,23 @@ java {
     targetCompatibility = JavaVersion.VERSION_11
 }
 
+// The processor itself stays on Java 11, which is what apps' builds may run on. Only its tests move to 17:
+// kctfork, which compiles sources with the processor applied, needs it.
+val testJvmVersion = 17
+
+configurations
+    .matching { it.name == "testCompileClasspath" || it.name == "testRuntimeClasspath" }
+    .configureEach { attributes.attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, testJvmVersion) }
+
+tasks.named<KotlinCompile>("compileTestKotlin") {
+    compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
+}
+
+tasks.named<JavaCompile>("compileTestJava") {
+    sourceCompatibility = testJvmVersion.toString()
+    targetCompatibility = testJvmVersion.toString()
+}
+
 dependencies {
     // The processor recognizes Eventus, Koin and Metro types by name, so it depends on none of them.
     implementation(libs.ksp.api)
@@ -35,8 +55,6 @@ dependencies {
     testImplementation(libs.kotest.assertions.core)
     testImplementation(libs.kctfork.core)
     testImplementation(libs.kctfork.ksp)
-    testImplementation(libs.ksp.aa.embeddable)
-    testImplementation(libs.ksp.common.deps)
     // What the sources compiled by the tests refer to.
     testImplementation(projects.eventus)
     testImplementation(projects.eventusAnnotations)
