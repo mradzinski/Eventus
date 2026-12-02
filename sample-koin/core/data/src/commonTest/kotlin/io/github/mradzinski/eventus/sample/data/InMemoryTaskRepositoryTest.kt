@@ -1,6 +1,7 @@
 package io.github.mradzinski.eventus.sample.data
 
 import io.github.mradzinski.eventus.sample.domain.OfflineException
+import io.github.mradzinski.eventus.sample.domain.TaskNotFoundException
 import io.github.mradzinski.eventus.sample.testing.FakeConnectivity
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -75,6 +76,111 @@ class InMemoryTaskRepositoryTest {
     }
 
     @Test
+    fun `a deleted task leaves the list before the server has answered`() = runTest {
+        launch { repository.delete(FIRST_TASK) }
+        testScheduler.runCurrent()
+
+        shownIds() shouldBe listOf(2L, 3L, 4L)
+
+        testScheduler.advanceUntilIdle()
+
+        shownIds() shouldBe listOf(2L, 3L, 4L)
+        shouldThrow<TaskNotFoundException> { repository.task(FIRST_TASK) }
+    }
+
+    @Test
+    fun `a task deleted while offline comes back in its place and the call fails`() = runTest {
+        connectivity.setOnline(false)
+
+        launch {
+            shouldThrow<OfflineException> { repository.delete(FIRST_TASK) }
+        }
+        testScheduler.runCurrent()
+
+        shownIds() shouldBe listOf(2L, 3L, 4L)
+
+        testScheduler.advanceUntilIdle()
+
+        shownIds() shouldBe listOf(1L, 2L, 3L, 4L)
+    }
+
+    @Test
+    fun `a restored task comes back in its old place`() = runTest {
+        val before = repository
+            .observeTasks()
+            .first()
+
+        val deleted = repository.delete(SECOND_TASK)
+
+        repository.restore(deleted)
+
+        val after = repository
+            .observeTasks()
+            .first()
+
+        after shouldBe before
+    }
+
+    @Test
+    fun `a task restored while offline goes away again and the call fails`() = runTest {
+        val deleted = repository.delete(SECOND_TASK)
+
+        connectivity.setOnline(false)
+
+        launch {
+            shouldThrow<OfflineException> { repository.restore(deleted) }
+        }
+        testScheduler.runCurrent()
+
+        shownIds() shouldBe listOf(1L, 2L, 3L, 4L)
+
+        testScheduler.advanceUntilIdle()
+
+        shownIds() shouldBe listOf(1L, 3L, 4L)
+    }
+
+    @Test
+    fun `a new task never takes the id of a deleted one`() = runTest {
+        repository.delete(LAST_TASK)
+
+        val saved = repository.save(id = null, title = "New", notes = "")
+
+        saved.id shouldBe 5L
+    }
+
+    @Test
+    fun `a task deleted while a refresh is under way stays deleted`() = runTest {
+        launch { repository.refresh() }
+        testScheduler.advanceTimeBy(100)
+        testScheduler.runCurrent()
+
+        launch { repository.delete(FIRST_TASK) }
+        testScheduler.advanceUntilIdle()
+
+        shownIds() shouldBe listOf(2L, 3L, 4L)
+    }
+
+    @Test
+    fun `a task restored while a refresh is under way stays restored`() = runTest {
+        val before = repository
+            .observeTasks()
+            .first()
+
+        val deleted = repository.delete(SECOND_TASK)
+
+        launch { repository.refresh() }
+        testScheduler.advanceTimeBy(100)
+        testScheduler.runCurrent()
+
+        launch { repository.restore(deleted) }
+        testScheduler.advanceUntilIdle()
+
+        repository
+            .observeTasks()
+            .first() shouldBe before
+    }
+
+    @Test
     fun `a task marked as done while a refresh is under way stays done`() = runTest {
         launch { repository.refresh() }
         testScheduler.advanceTimeBy(100)
@@ -86,6 +192,11 @@ class InMemoryTaskRepositoryTest {
         shownAsDone(FIRST_TASK) shouldBe true
     }
 
+    private suspend fun shownIds(): List<Long> = repository
+        .observeTasks()
+        .first()
+        .map { it.id }
+
     private suspend fun shownAsDone(id: Long): Boolean = repository
         .observeTasks()
         .first()
@@ -94,5 +205,7 @@ class InMemoryTaskRepositoryTest {
 
     private companion object {
         const val FIRST_TASK = 1L
+        const val SECOND_TASK = 2L
+        const val LAST_TASK = 4L
     }
 }

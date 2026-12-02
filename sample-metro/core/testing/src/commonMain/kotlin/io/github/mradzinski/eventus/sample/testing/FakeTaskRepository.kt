@@ -65,6 +65,30 @@ class FakeTaskRepository(initial: List<Task> = emptyList()) : TaskRepository {
         }
     }
 
+    override suspend fun delete(id: Long): Task {
+        failIfAsked()
+
+        val deleted = tasks.value.firstOrNull { it.id == id } ?: throw TaskNotFoundException(id)
+
+        tasks.update { current -> current.filterNot { it.id == id } }
+
+        return deleted
+    }
+
+    override suspend fun restore(task: Task) {
+        failIfAsked()
+
+        tasks.update { current ->
+            val index = current.indexOfFirst { it.id > task.id }
+
+            if (index < 0) {
+                current + task
+            } else {
+                current.toMutableList().apply { add(index, task) }
+            }
+        }
+    }
+
     private fun failIfAsked() {
         failure?.let { throw it }
     }

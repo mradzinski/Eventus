@@ -29,6 +29,19 @@ interface TaskRepository {
      * is saved, and shows the old value again if saving fails, in which case this throws.
      */
     suspend fun setDone(id: Long, done: Boolean)
+
+    /**
+     * Deletes the task with [id] and returns it. [observeTasks] stops showing it at once, before the
+     * deletion is saved, and shows it again in its old place if saving fails, in which case this throws.
+     * Throws [TaskNotFoundException] when there is no such task.
+     */
+    suspend fun delete(id: Long): Task
+
+    /**
+     * Puts back a task that [delete] returned. [observeTasks] shows it at once, in id order and with all
+     * its fields, before it is saved, and stops showing it again if saving fails, in which case this throws.
+     */
+    suspend fun restore(task: Task)
 }
 
 /** Why an operation on tasks failed. */
