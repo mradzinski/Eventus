@@ -196,7 +196,6 @@ class KoinModuleTest {
         val screen = listScreen.replace("package app", "package `in`.app")
         val handlers = "package `in`.app\n\n$allListHandlers"
         val request = "package `in`.app\n\n$koinModuleRequest"
-
         val generated = compile(screen, handlers, request).koinModule.shouldNotBeNull()
 
         val plainModule = generated

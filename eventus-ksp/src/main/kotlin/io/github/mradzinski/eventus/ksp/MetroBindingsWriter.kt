@@ -94,7 +94,6 @@ private fun KSClassDeclaration.provider(
     element: String,
 ): String {
     val signature = "    @Provides\n    @IntoSet\n    $visibility fun $name"
-
     val constructor = constructorToCall ?: return "$signature(): $element = $sourceName"
 
     val parameters = constructor.parameters.mapIndexed { index, parameter ->

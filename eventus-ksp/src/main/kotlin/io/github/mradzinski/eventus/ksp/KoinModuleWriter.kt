@@ -94,9 +94,7 @@ private fun Handler.bindings(): String {
  */
 private fun KSClassDeclaration.creation(qualifier: String? = null): String {
     val factory = if (qualifier == null) "factory" else "factory($qualifier)"
-
     val constructor = constructorToCall ?: return "$factory { $sourceName }"
-
     val arguments = List(constructor.parameters.size) { "get()" }.joinToString()
 
     return "$factory { $sourceName($arguments) }"
