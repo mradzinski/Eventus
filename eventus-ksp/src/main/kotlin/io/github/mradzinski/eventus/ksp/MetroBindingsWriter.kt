@@ -1,9 +1,7 @@
 package io.github.mradzinski.eventus.ksp
 
-import com.google.devtools.ksp.getConstructors
 import com.google.devtools.ksp.processing.CodeGenerator
 import com.google.devtools.ksp.processing.Dependencies
-import com.google.devtools.ksp.symbol.ClassKind
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 
 /**
@@ -97,10 +95,7 @@ private fun KSClassDeclaration.provider(
 ): String {
     val signature = "    @Provides\n    @IntoSet\n    $visibility fun $name"
 
-    if (classKind == ClassKind.OBJECT) return "$signature(): $element = $displayName"
-
-    // A class with no primary constructor has at least one written out, or it would have the default one.
-    val constructor = primaryConstructor ?: getConstructors().first()
+    val constructor = constructorToCall ?: return "$signature(): $element = $displayName"
 
     val parameters = constructor.parameters.mapIndexed { index, parameter ->
         "        ${parameter.qualifiers()}p$index: ${parameter.type.resolve().toSource()},\n"

@@ -492,6 +492,25 @@ class MetroBindingsTest {
     }
 
     @Test
+    fun `a handler with a private constructor fails the build and writes nothing`() {
+        val handlers = allListHandlers
+            .replace("OnSearchHandler(val limit: Int)", "OnSearchHandler private constructor(val limit: Int)")
+            .replace(
+                "override val eventType = ListEvent.OnSearch::class",
+                "companion object { fun create(limit: Int) = OnSearchHandler(limit) }\n" +
+                    "    override val eventType = ListEvent.OnSearch::class",
+            )
+
+        val compiled = compile(metroListScreen, handlers)
+
+        compiled.metroBindings.shouldBeEmpty()
+        compiled.problems shouldContainExactly listOf(
+            "The constructor of app.OnSearchHandler is private, so the generated Metro bindings cannot call it. " +
+                "Make the constructor internal.",
+        )
+    }
+
+    @Test
     fun `a scope that is not a known class fails the build and writes nothing`() {
         val screen = metroListScreen.replace("dev.zacsweers.metro.AppScope::class", "Missing::class")
 

@@ -1164,6 +1164,7 @@ class ProfileViewModel(
 | `… must be an 'expect' property in common code` (build) | The `@EventusKoinModule` property is not `expect`. | Write `internal expect val handlersModule: Module` in common code, with no body. |
 | `… must have the type org.koin.core.module.Module` (build) | The `@EventusKoinModule` property has another type. | Give it the type `Module`. |
 | `… is a second @EventusKoinModule property` (build) | A Gradle module has two annotated properties. | Keep one: it holds every handler of the module. |
+| `The constructor of X is private, so the generated … cannot call it` (build) | The constructor the generated code calls (the primary one, or the first one written out) is private or protected. With Koin or Metro. | Make the constructor `internal`. |
 | `X is inside Y, which is private, so the generated … cannot create it` (build) | A handler class is nested in a private class or object. With Koin or Metro. | Make `Y` internal. |
 | `… is private, so the generated Metro bindings cannot create it` or `cannot name it` (build) | A handler class or an annotated handler interface is private. | Make it `internal`. |
 | `X takes T in its constructor, which is or holds an internal type, and I is public` (build) | Metro bindings are requested for a public handler interface `I`, and a handler under it takes an internal type. | Make the type public, or make `I` internal. |

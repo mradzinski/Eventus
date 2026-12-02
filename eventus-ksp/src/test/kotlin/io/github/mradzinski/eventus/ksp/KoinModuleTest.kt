@@ -280,6 +280,22 @@ class KoinModuleTest {
     }
 
     @Test
+    fun `a handler with a private constructor fails the build when a module is requested`() {
+        val handlers = allListHandlers
+            .replace("OnSearchHandler(val limit: Int)", "OnSearchHandler private constructor(val limit: Int)")
+            .replace(
+                "override val eventType = ListEvent.OnSearch::class",
+                "companion object { fun create(limit: Int) = OnSearchHandler(limit) }\n" +
+                    "    override val eventType = ListEvent.OnSearch::class",
+            )
+
+        compile(listScreen, handlers, koinModuleRequest).problems shouldContainExactly listOf(
+            "The constructor of app.OnSearchHandler is private, so the generated Koin module cannot call it. " +
+                "Make the constructor internal.",
+        )
+    }
+
+    @Test
     fun `two error handlers of one simple name fail the build when a module is requested`() {
         fun errorHandler(inPackage: String) = """
             package $inPackage

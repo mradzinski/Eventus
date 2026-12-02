@@ -5,6 +5,7 @@ import com.google.devtools.ksp.processing.Resolver
 import com.google.devtools.ksp.symbol.ClassKind
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSDeclaration
+import com.google.devtools.ksp.symbol.KSFunctionDeclaration
 import com.google.devtools.ksp.symbol.Modifier
 
 /** A class that implements `EventHandler` and can be created: not abstract, not an interface. */
@@ -70,6 +71,13 @@ internal val KSClassDeclaration.isAbstract: Boolean
     get() = classKind == ClassKind.INTERFACE || Modifier.ABSTRACT in modifiers || isSealed
 
 internal val KSDeclaration.displayName: String get() = qualifiedName?.asString() ?: simpleName.asString()
+
+/**
+ * The constructor the generated code calls: the primary one, or the first one written out, as a class with no
+ * primary constructor has at least one. Null for an object, which is used as it is.
+ */
+internal val KSClassDeclaration.constructorToCall: KSFunctionDeclaration?
+    get() = if (classKind == ClassKind.OBJECT) null else primaryConstructor ?: getConstructors().first()
 
 private fun KSDeclaration.withNestedClasses(): Sequence<KSClassDeclaration> {
     if (this !is KSClassDeclaration) return emptySequence()

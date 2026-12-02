@@ -50,12 +50,12 @@ internal val Handler.routableEvent: KSClassDeclaration? get() = event?.takeUnles
 
 /**
  * The generated code is in another file, so it cannot name a class that is private, nor one inside a
- * private class or object. Null when it can.
+ * private class or object, nor call a constructor that is private or protected. Null when it can.
  */
 internal fun KSClassDeclaration.privateProblem(generated: String): Problem? {
     val hidden = generateSequence<KSDeclaration>(this) { it.parentDeclaration }
         .firstOrNull { Modifier.PRIVATE in it.modifiers }
-        ?: return null
+        ?: return constructorProblem(generated)
 
     val message = if (hidden == this) {
         "$displayName is private, so $generated cannot create it. Make it internal."
@@ -139,3 +139,20 @@ private fun KSClassDeclaration.missingHandlerProblem(): Problem = Problem(
     message = "No handler for $displayName. Add a class that implements EventHandler for it.",
     symbol = this,
 )
+
+/** The problem is reported at the class, so the bindings of its screen are left out like those of a private class. */
+private fun KSClassDeclaration.constructorProblem(generated: String): Problem? {
+    val modifiers = constructorToCall?.modifiers ?: return null
+
+    val visibility = when {
+        Modifier.PRIVATE in modifiers -> "private"
+        Modifier.PROTECTED in modifiers -> "protected"
+        else -> return null
+    }
+
+    return Problem(
+        message = "The constructor of $displayName is $visibility, so $generated cannot call it. " +
+            "Make the constructor internal.",
+        symbol = this,
+    )
+}

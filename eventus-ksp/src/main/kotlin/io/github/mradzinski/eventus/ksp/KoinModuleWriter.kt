@@ -1,9 +1,7 @@
 package io.github.mradzinski.eventus.ksp
 
-import com.google.devtools.ksp.getConstructors
 import com.google.devtools.ksp.processing.CodeGenerator
 import com.google.devtools.ksp.processing.Dependencies
-import com.google.devtools.ksp.symbol.ClassKind
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSPropertyDeclaration
 import com.google.devtools.ksp.symbol.Modifier
@@ -97,10 +95,7 @@ private fun Handler.bindings(): String {
 private fun KSClassDeclaration.creation(qualifier: String? = null): String {
     val factory = if (qualifier == null) "factory" else "factory($qualifier)"
 
-    if (classKind == ClassKind.OBJECT) return "$factory { $displayName }"
-
-    // A class with no primary constructor has at least one written out, or it would have the default one.
-    val constructor = primaryConstructor ?: getConstructors().first()
+    val constructor = constructorToCall ?: return "$factory { $displayName }"
 
     val arguments = List(constructor.parameters.size) { "get()" }.joinToString()
 

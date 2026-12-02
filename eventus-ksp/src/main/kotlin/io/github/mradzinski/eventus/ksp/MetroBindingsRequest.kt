@@ -1,6 +1,5 @@
 package io.github.mradzinski.eventus.ksp
 
-import com.google.devtools.ksp.getConstructors
 import com.google.devtools.ksp.processing.Resolver
 import com.google.devtools.ksp.symbol.ClassKind
 import com.google.devtools.ksp.symbol.KSClassDeclaration
@@ -77,9 +76,7 @@ private fun KSClassDeclaration.exposedTypeProblems(scan: Scan): List<Problem> {
 }
 
 private fun KSClassDeclaration.exposedTypeProblem(screen: KSClassDeclaration): Problem? {
-    if (classKind == ClassKind.OBJECT) return null
-
-    val constructor = primaryConstructor ?: getConstructors().firstOrNull() ?: return null
+    val constructor = constructorToCall ?: return null
 
     val internal = constructor.parameters
         .map { it.type.resolve() }
