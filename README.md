@@ -168,8 +168,8 @@ sealed interface CounterEffect : UiEffect {
 
 **2. Write one event handler for each event.** Start with the screen's handler interface. It names
 the screen's event, state and effect types once, every event handler of the screen implements it,
-and the view model asks for its event handlers. An event handler takes what it really depends on in
-its constructor. Two things come in with each call: the screen's `state`, to read and update, and a
+and the view model asks for its event handlers. An event handler takes its own dependencies in its
+constructor. Two things come in with each call: the screen's `state`, to read and update, and a
 `forwarder`, which emits an effect to the UI or dispatches another event.
 
 ```kotlin
@@ -308,7 +308,7 @@ are listed in the same order as on the site.
 | [Key concepts](https://mradzinski.github.io/Eventus/key-concepts/) | How an event travels through Eventus, what each piece is, the lifecycle of each, and the rules that follow. Start here. |
 | [Where Eventus sits in your app](https://mradzinski.github.io/Eventus/where-eventus-sits-in-your-app/) | Which modules of an app depend on Eventus and which never do. |
 | [Structuring the events of a feature](https://mradzinski.github.io/Eventus/structuring-the-events-of-a-feature/) | One event type for a feature with several screens, with a sealed type for each screen inside it. |
-| [What Eventus does not do](https://mradzinski.github.io/Eventus/what-eventus-does-not-do/) | The limits of the library, stated plainly. |
+| [What Eventus does not do](https://mradzinski.github.io/Eventus/what-eventus-does-not-do/) | The limits of the library. |
 | [Migrating a view model gradually](https://mradzinski.github.io/Eventus/migrating-a-view-model-gradually/) | Moving a view model to Eventus one function at a time, with `updateState` for the functions not moved yet. |
 | [Dispatching an event from a handler](https://mradzinski.github.io/Eventus/dispatching-an-event-from-a-handler/) | Starting a second event from an event handler or an error handler, and waiting for it. |
 | [Choosing a dispatch strategy](https://mradzinski.github.io/Eventus/choosing-a-dispatch-strategy/) | What the router does with an event while other events are active: the four ready-made strategies with a real case each, sharing one between several events, applying one to each item of a list, and writing your own. |
