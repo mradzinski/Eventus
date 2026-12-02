@@ -204,6 +204,7 @@ class InMemoryTaskRepositoryTest {
         .done
 
     private companion object {
+
         const val FIRST_TASK = 1L
         const val SECOND_TASK = 2L
         const val LAST_TASK = 4L
