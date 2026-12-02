@@ -11,6 +11,9 @@
     <string name="task_list_empty">No tasks yet. Add your first one.</string>
     <string name="task_list_no_matches">No task matches "%1$s".</string>
     <string name="task_list_mark_done">Mark "%1$s" as done</string>
+    <string name="task_list_deleted">Task deleted</string>
+    <string name="task_list_undo">Undo</string>
+    <string name="task_list_delete">Delete %1$s</string>
 
     <string name="task_editor_new_title">New task</string>
     <string name="task_editor_edit_title">Edit task</string>
