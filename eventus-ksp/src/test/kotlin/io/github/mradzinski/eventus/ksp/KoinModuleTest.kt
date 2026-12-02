@@ -192,6 +192,24 @@ class KoinModuleTest {
     }
 
     @Test
+    fun `the module of a package with a keyword in its name compiles against Koin`() {
+        val screen = listScreen.replace("package app", "package `in`.app")
+        val handlers = "package `in`.app\n\n$allListHandlers"
+        val request = "package `in`.app\n\n$koinModuleRequest"
+
+        val generated = compile(screen, handlers, request).koinModule.shouldNotBeNull()
+
+        val plainModule = generated
+            .replace("@$KOIN_MODULE_ANNOTATION\n", "")
+            .replace(" actual val ", " val ")
+
+        val compiled = compile(plainModule, screen, handlers)
+
+        compiled.problems.shouldBeEmpty()
+        compiled.succeeded shouldBe true
+    }
+
+    @Test
     fun `a public property gets a public module`() {
         val request = koinModuleRequest.replace("internal expect", "expect")
         val compiled = compile(listScreen, allListHandlers, request)

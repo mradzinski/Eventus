@@ -146,6 +146,38 @@ class MetroBindingsTest {
     }
 
     @Test
+    fun `the container of a package with a keyword in its name compiles`() {
+        val screen = metroListScreen
+            .replace("package app", "package `in`.app")
+            .replace("dev.zacsweers.metro.AppScope::class", "ListScope::class")
+
+        val qualifier = """
+            package `in`.app
+
+            import dev.zacsweers.metro.Qualifier
+
+            abstract class ListScope private constructor()
+
+            enum class Pool { Io, Main }
+
+            class Repository
+
+            @Qualifier
+            annotation class On(val pool: Pool, val source: kotlin.reflect.KClass<*>)
+        """.trimIndent()
+
+        val handlers = allListHandlers.replace(
+            "(val limit: Int)",
+            "(@On(Pool.Io, Repository::class) val repository: Repository)",
+        )
+
+        val compiled = compile(screen, qualifier, "package `in`.app\n\n$handlers")
+
+        compiled.problems.shouldBeEmpty()
+        compiled.succeeded shouldBe true
+    }
+
+    @Test
     fun `a handler with only a secondary constructor gets a parameter for each of its parameters`() {
         val handlers = allListHandlers.replace(
             "class OnSearchHandler(val limit: Int) :",

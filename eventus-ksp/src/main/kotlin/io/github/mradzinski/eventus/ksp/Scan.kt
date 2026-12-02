@@ -72,6 +72,49 @@ internal val KSClassDeclaration.isAbstract: Boolean
 
 internal val KSDeclaration.displayName: String get() = qualifiedName?.asString() ?: simpleName.asString()
 
+/** The full name as Kotlin source writes it: a part that is a keyword, such as `in`, goes in backticks. */
+internal val KSDeclaration.sourceName: String get() = displayName.toSourceName()
+
+/** A dotted name, such as a package, with each part that needs it in backticks. */
+internal fun String.toSourceName(): String = split('.')
+    .joinToString(separator = ".") { part ->
+        if (part in HARD_KEYWORDS || !part.matches(PLAIN_NAME)) "`$part`" else part
+    }
+
+private val PLAIN_NAME = Regex("[\\p{L}_][\\p{L}\\p{Nd}_]*")
+
+// The words Kotlin never takes as a name. Soft keywords, such as `data` and `value`, need no backticks.
+private val HARD_KEYWORDS = setOf(
+    "as",
+    "break",
+    "class",
+    "continue",
+    "do",
+    "else",
+    "false",
+    "for",
+    "fun",
+    "if",
+    "in",
+    "interface",
+    "is",
+    "null",
+    "object",
+    "package",
+    "return",
+    "super",
+    "this",
+    "throw",
+    "true",
+    "try",
+    "typealias",
+    "typeof",
+    "val",
+    "var",
+    "when",
+    "while",
+)
+
 /**
  * The constructor the generated code calls: the primary one, or the first one written out, as a class with no
  * primary constructor has at least one. Null for an object, which is used as it is.

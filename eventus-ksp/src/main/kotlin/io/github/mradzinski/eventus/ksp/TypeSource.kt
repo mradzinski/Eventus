@@ -27,9 +27,9 @@ internal fun KSType.toSource(): String {
         return if (isMarkedNullable) "($function)?" else function
     }
 
-    if (arguments.isEmpty()) return declaration.displayName + nullable
+    if (arguments.isEmpty()) return declaration.sourceName + nullable
 
-    return declaration.displayName + arguments.joinToString(prefix = "<", postfix = ">") { it.toSource() } + nullable
+    return declaration.sourceName + arguments.joinToString(prefix = "<", postfix = ">") { it.toSource() } + nullable
 }
 
 /**
@@ -68,7 +68,7 @@ private fun KSAnnotation.toSource(): String {
     val name = annotationType
         .resolve()
         .declaration
-        .displayName
+        .sourceName
 
     val arguments = arguments.joinToString { "${it.name?.asString()} = ${it.value.toLiteral()}" }
 
@@ -79,10 +79,10 @@ private fun KSAnnotation.toSource(): String {
 private fun Any?.toLiteral(): String = when (this) {
     is String -> "\"" + replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$") + "\""
 
-    is KSType -> "${declaration.displayName}::class"
+    is KSType -> "${declaration.sourceName}::class"
 
     // An enum entry.
-    is KSClassDeclaration -> displayName
+    is KSClassDeclaration -> sourceName
 
     is List<*> -> joinToString(prefix = "[", postfix = "]") { it.toLiteral() }
 

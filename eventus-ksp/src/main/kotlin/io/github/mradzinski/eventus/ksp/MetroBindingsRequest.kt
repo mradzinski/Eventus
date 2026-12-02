@@ -41,7 +41,7 @@ private fun KSClassDeclaration.toMetroBindings(scan: Scan): MetroBindings? {
 
     return MetroBindings(
         screen = this,
-        scope = scope.declaration.displayName,
+        scope = scope.declaration.sourceName,
         handlers = handlers,
     )
 }
