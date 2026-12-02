@@ -2,7 +2,7 @@
 // README.md becomes the first page, CHANGELOG.md a page of its own, and every file in docs/ a page.
 // What only makes sense on GitHub is taken out: the hand-made "Contents" lists (the site builds its
 // own), the README's table of pages (the sidebar replaces it) and the links back to the README.
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -103,6 +103,9 @@ rmSync(target, { recursive: true, force: true })
 mkdirSync(target, { recursive: true })
 
 for (const name of readdirSync(source)) {
+  // Only the files of docs/: a folder there is local, such as a work queue git ignores.
+  if (statSync(join(source, name)).isDirectory()) continue
+
   if (name.endsWith('.md')) {
     writeFileSync(join(target, name), page(readFileSync(join(source, name), 'utf8')))
   } else if (!name.endsWith('.puml') && !name.endsWith('.py')) {
