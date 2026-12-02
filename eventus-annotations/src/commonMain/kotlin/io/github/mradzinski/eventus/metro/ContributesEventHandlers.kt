@@ -10,7 +10,8 @@ import kotlin.reflect.KClass
  *
  * ```
  * @ContributesEventHandlers(AppScope::class)
- * internal interface TaskListHandler<E : TaskListEvent> : EventHandler<E, TaskListUiState, TaskListEffect>
+ * internal interface TaskListHandler<E : TaskListEvent> :
+ *     EventHandler<E, TaskListEvent, TaskListUiState, TaskListEffect>
  * ```
  *
  * On each target the processor generates a Metro binding container, contributed to [scope], that provides
