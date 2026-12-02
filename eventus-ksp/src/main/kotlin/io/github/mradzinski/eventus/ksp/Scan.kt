@@ -128,10 +128,14 @@ private fun KSDeclaration.withNestedClasses(): Sequence<KSClassDeclaration> {
     return sequenceOf(this) + declarations.flatMap { it.withNestedClasses() }
 }
 
+/**
+ * Whether the generated code can create it. An `expect` class cannot: each target's run also sees its
+ * `actual`, or the class an `actual typealias` names, and that is the one created.
+ */
 private fun KSClassDeclaration.isCreatable(): Boolean {
     val isClassOrObject = classKind == ClassKind.CLASS || classKind == ClassKind.OBJECT
 
-    return isClassOrObject && !isAbstract
+    return isClassOrObject && !isAbstract && !isExpect
 }
 
 private fun KSClassDeclaration.toHandler(): Handler? {

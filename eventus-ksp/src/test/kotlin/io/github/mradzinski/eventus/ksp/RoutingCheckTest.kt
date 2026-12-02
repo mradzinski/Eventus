@@ -3,6 +3,7 @@ package io.github.mradzinski.eventus.ksp
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldStartWith
@@ -293,4 +294,64 @@ class RoutingCheckTest {
         compiled.problems.shouldBeEmpty()
         compiled.succeeded shouldBe true
     }
+
+    @Test
+    fun `an expect handler and its actual are one handler`() {
+        val actualHandler = "actual class RowClickHandler actual constructor() : ListHandler<ListEvent.Row.Click> " +
+            handlerBody("ListEvent.Row.Click")
+
+        val alone = compile(listScreen, otherListHandlers, EXPECT_ROW_CLICK_HANDLER, actualHandler)
+
+        val withKoin = compile(
+            listScreen,
+            otherListHandlers,
+            EXPECT_ROW_CLICK_HANDLER,
+            actualHandler,
+            koinModuleRequest,
+        )
+
+        val withMetro = compile(metroListScreen, otherListHandlers, EXPECT_ROW_CLICK_HANDLER, actualHandler)
+
+        alone.problems.shouldBeEmpty()
+        withKoin.problems.shouldBeEmpty()
+        withMetro.problems.shouldBeEmpty()
+    }
+
+    @Test
+    fun `an expect handler whose actual is a type alias is the class the alias names`() {
+        val actualHandler = "actual typealias RowClickHandler = JvmRowClickHandler"
+        val jvmHandler = listHandler(name = "JvmRowClickHandler", event = "ListEvent.Row.Click")
+
+        val alone = compile(listScreen, otherListHandlers, EXPECT_ROW_CLICK_HANDLER, actualHandler, jvmHandler)
+
+        val withKoin = compile(
+            listScreen,
+            otherListHandlers,
+            EXPECT_ROW_CLICK_HANDLER,
+            actualHandler,
+            jvmHandler,
+            koinModuleRequest,
+        )
+
+        val withMetro = compile(
+            metroListScreen,
+            otherListHandlers,
+            EXPECT_ROW_CLICK_HANDLER,
+            actualHandler,
+            jvmHandler,
+        )
+
+        alone.problems.shouldBeEmpty()
+        withKoin.problems.shouldBeEmpty()
+        withMetro.problems.shouldBeEmpty()
+        withKoin.koinModule.shouldNotBeNull() shouldContain
+            "factory(named(\"app.JvmRowClickHandler\")) { app.JvmRowClickHandler() } bind app.ListHandler::class"
+    }
+
+    private val otherListHandlers = listOf(
+        listHandler(name = "OnStartHandler", event = "ListEvent.OnStart"),
+        listHandler(name = "OnSearchHandler", event = "ListEvent.OnSearch"),
+    ).joinToString(separator = "\n\n")
 }
+
+private const val EXPECT_ROW_CLICK_HANDLER = "expect class RowClickHandler() : ListHandler<ListEvent.Row.Click>"
