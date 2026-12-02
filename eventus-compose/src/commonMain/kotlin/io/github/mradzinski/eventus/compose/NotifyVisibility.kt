@@ -19,9 +19,9 @@ import io.github.mradzinski.eventus.UiEvent
  * This is for the few screens with work too costly to keep running then, such as an open socket: the
  * handler of the event starts that work when the screen is visible and returns at once when it is not.
  *
- * Use one event type that carries the visibility, and handle it with the `Latest` strategy. A new
- * event of a type cancels the run before it only within that type, so two separate events, one for
- * visible and one for hidden, would not stop each other's work.
+ * Use one event type that carries the visibility, and handle it with the `Latest` strategy. Each new
+ * event cancels the run before it, so the event for hidden stops the work that the event for visible
+ * started.
  *
  * [event] is called with `true` when the lifecycle starts and with `false` when it stops or when this
  * leaves the composition.

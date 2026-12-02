@@ -114,8 +114,8 @@ override suspend fun handle(
 }
 ```
 
-Two separate events, one for visible and one for hidden, would not work: a new event cancels the run
-before it only within its own type.
+Each new event cancels the run before it, so the event for hidden stops the work that the event for
+visible started.
 
 For any other moment of the lifecycle, the lifecycle library already has a one-line API:
 
