@@ -6,11 +6,13 @@ import com.google.devtools.ksp.processing.Resolver
 import com.google.devtools.ksp.processing.SymbolProcessor
 import com.google.devtools.ksp.symbol.KSAnnotated
 
+/**
+ * `apiFeatures` is left alone on purpose. KSP 2.3.13 and newer log a note asking processors to override
+ * it, but the type it returns does not exist in 2.3.12, where this processor would then fail to load.
+ */
 internal class EventusProcessor(private val logger: KSPLogger, private val codeGenerator: CodeGenerator) :
     SymbolProcessor {
 
-    // `apiFeatures` is left alone on purpose. KSP 2.3.13 and newer log a note asking processors to override
-    // it, but the type it returns does not exist in 2.3.12, where this processor would then fail to load.
     // KSP calls `process` again for the file this processor generates, which holds nothing to look at.
     private var processed = false
 
