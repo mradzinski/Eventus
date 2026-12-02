@@ -74,6 +74,18 @@ class InMemoryTaskRepositoryTest {
         after.first().title shouldBe "Renamed"
     }
 
+    @Test
+    fun `a task marked as done while a refresh is under way stays done`() = runTest {
+        launch { repository.refresh() }
+        testScheduler.advanceTimeBy(100)
+        testScheduler.runCurrent()
+
+        launch { repository.setDone(id = FIRST_TASK, done = true) }
+        testScheduler.advanceUntilIdle()
+
+        shownAsDone(FIRST_TASK) shouldBe true
+    }
+
     private suspend fun shownAsDone(id: Long): Boolean = repository
         .observeTasks()
         .first()

@@ -83,6 +83,9 @@ internal class InMemoryTaskRepository(
         }
 
         server = server.withDone(id, done)
+
+        // A refresh that began before this call may have ended in between and shown its older copy.
+        tasks.update { it.withDone(id, done) }
     }
 
     private suspend fun reachServer() {
