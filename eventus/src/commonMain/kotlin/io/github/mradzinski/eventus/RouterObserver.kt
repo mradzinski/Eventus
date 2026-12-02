@@ -32,7 +32,7 @@ public fun interface RouterObserver<in E : UiEvent> {
      *
      * If it throws, the event still runs. The failure is not passed to the screen's [ErrorHandler]: it
      * is a mistake in the code, so it fails in the router's scope as an uncaught error. Once that scope
-     * is canceled there is nowhere left to raise it, and it is dropped.
+     * is cancelled there is nowhere left to raise it, and it is dropped.
      */
     public fun observe(trace: RouterTrace<E>)
 }
