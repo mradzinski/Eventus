@@ -34,7 +34,7 @@ internal class Router(
     /** The event type it routes, or null when that is not one known class. */
     val event: KSClassDeclaration?,
     /** The handler interfaces whose handlers it takes, as in `handlers: Collection<ListHandler<*>>`. */
-    val takes: List<KSClassDeclaration> = emptyList(),
+    val takes: List<KSClassDeclaration>,
 )
 
 /** What the processor found in the sources of one Gradle module. */

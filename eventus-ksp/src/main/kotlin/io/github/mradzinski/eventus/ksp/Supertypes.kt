@@ -17,10 +17,7 @@ internal class SupertypePath(val supertype: ClassType, val through: List<KSClass
  * KSP's own `getAllSuperTypes` does not: for `OnRefreshHandler : TaskListHandler<OnRefresh>` it gives
  * `EventHandler<E, …>` with the parameter `E`, not with `OnRefresh`.
  */
-internal fun KSClassDeclaration.pathTo(
-    qualifiedName: String,
-    bound: Map<String, KSType> = emptyMap(),
-): SupertypePath? = pathsTo(qualifiedName, bound).firstOrNull()
+internal fun KSClassDeclaration.pathTo(qualifiedName: String): SupertypePath? = pathsTo(qualifiedName).firstOrNull()
 
 /**
  * Every way from this class to the supertype named [qualifiedName], in the order its supertypes are
