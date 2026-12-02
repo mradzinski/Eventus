@@ -301,32 +301,32 @@ name.
 ## Documentation
 
 Each topic has a page of its own on the [documentation site](https://mradzinski.github.io/Eventus/). They
-are listed with what most apps need first.
+are listed in the same order as on the site.
 
 | Guide | What it covers |
 |---|---|
 | [Key concepts](https://mradzinski.github.io/Eventus/key-concepts/) | How an event travels through Eventus, what each piece is, the lifecycle of each, and the rules that follow. Start here. |
+| [Where Eventus sits in your app](https://mradzinski.github.io/Eventus/where-eventus-sits-in-your-app/) | Which modules of an app depend on Eventus and which never do. |
+| [Structuring the events of a feature](https://mradzinski.github.io/Eventus/structuring-the-events-of-a-feature/) | One event type for a feature with several screens, with a sealed type for each screen inside it. |
+| [What Eventus does not do](https://mradzinski.github.io/Eventus/what-eventus-does-not-do/) | The limits of the library, stated plainly. |
+| [Migrating a view model gradually](https://mradzinski.github.io/Eventus/migrating-a-view-model-gradually/) | Moving a view model to Eventus one function at a time, with `updateState` for the functions not moved yet. |
+| [Dispatching an event from a handler](https://mradzinski.github.io/Eventus/dispatching-an-event-from-a-handler/) | Starting a second event from an event handler or an error handler, and waiting for it. |
 | [Choosing a dispatch strategy](https://mradzinski.github.io/Eventus/choosing-a-dispatch-strategy/) | What the router does with an event while other events are active: the four ready-made strategies with a real case each, sharing one between several events, applying one to each item of a list, and writing your own. |
+| [Debouncing](https://mradzinski.github.io/Eventus/debouncing/) | Waiting until the user has stopped typing before doing the expensive part. |
+| [Choosing between an effect and state](https://mradzinski.github.io/Eventus/choosing-between-an-effect-and-state/) | How to decide whether something is an effect or part of the state. |
+| [Emitting an effect](https://mradzinski.github.io/Eventus/emitting-an-effect/) | Asking the UI to do something once, from an event handler or an error handler, and what the router guarantees. |
+| [Handling failures](https://mradzinski.github.io/Eventus/handling-failures/) | Where an event handler's exception goes, and how to turn it into something the UI can show. |
+| [Updating the state optimistically](https://mradzinski.github.io/Eventus/updating-the-state-optimistically/) | Showing a result at once and putting it back if the work fails. |
+| [Keeping work running](https://mradzinski.github.io/Eventus/keeping-work-running/) | Event handlers that never return, such as one that collects a flow, and how long they last. |
+| [Choosing the coroutine scope](https://mradzinski.github.io/Eventus/choosing-the-coroutine-scope/) | Which scope the router runs in, who cancels it, and threads. |
+| [Navigating](https://mradzinski.github.io/Eventus/navigating/) | Navigating as an effect that carries only an id. |
+| [Reaching another screen](https://mradzinski.github.io/Eventus/reaching-another-screen/) | How one screen affects another without an event bus. |
+| [Logging events](https://mradzinski.github.io/Eventus/logging-events/) | Having the router report what it does with each event: ignored, replaced, waiting, started, the effects it emitted and how it ended. One line gives a log, and a test can check the reports. |
+| [Testing](https://mradzinski.github.io/Eventus/testing/) | The `eventus-test` artifact: testing event handlers in one call, failures, waits, work on another thread, and a view model. |
 | [Dependency injection](https://mradzinski.github.io/Eventus/dependency-injection/) | Wiring event handlers with Koin, with Metro, with Hilt, with another compile-time container, or by hand. |
 | [Checking and wiring event handlers at build time](https://mradzinski.github.io/Eventus/checking-and-wiring-event-handlers-at-build-time/) | The `eventus-ksp` processor: the missing-handler check, the generated Koin module, the generated Metro bindings, and projects with several modules. |
 | [Using the Compose helpers](https://mradzinski.github.io/Eventus/using-the-compose-helpers/) | The `eventus-compose` artifact: performing effects with the lifecycle, and notifying the router that the screen is visible. |
 | [Using Eventus from SwiftUI](https://mradzinski.github.io/Eventus/using-eventus-from-swiftui/) | A shared view model behind a SwiftUI screen, with SKIE or with KMP-NativeCoroutines. |
-| [Handling failures](https://mradzinski.github.io/Eventus/handling-failures/) | Where an event handler's exception goes, and how to turn it into something the UI can show. |
-| [Keeping work running](https://mradzinski.github.io/Eventus/keeping-work-running/) | Event handlers that never return, such as one that collects a flow, and how long they last. |
-| [Testing](https://mradzinski.github.io/Eventus/testing/) | The `eventus-test` artifact: testing event handlers in one call, failures, waits, work on another thread, and a view model. |
-| [Emitting an effect](https://mradzinski.github.io/Eventus/emitting-an-effect/) | Asking the UI to do something once, from an event handler or an error handler, and what the router guarantees. |
-| [Choosing between an effect and state](https://mradzinski.github.io/Eventus/choosing-between-an-effect-and-state/) | How to decide whether something is an effect or part of the state. |
-| [Navigating](https://mradzinski.github.io/Eventus/navigating/) | Navigating as an effect that carries only an id. |
-| [Debouncing](https://mradzinski.github.io/Eventus/debouncing/) | Waiting until the user has stopped typing before doing the expensive part. |
-| [Updating the state optimistically](https://mradzinski.github.io/Eventus/updating-the-state-optimistically/) | Showing a result at once and putting it back if the work fails. |
-| [Dispatching an event from a handler](https://mradzinski.github.io/Eventus/dispatching-an-event-from-a-handler/) | Starting a second event from an event handler or an error handler, and waiting for it. |
-| [Reaching another screen](https://mradzinski.github.io/Eventus/reaching-another-screen/) | How one screen affects another without an event bus. |
-| [Migrating a view model gradually](https://mradzinski.github.io/Eventus/migrating-a-view-model-gradually/) | Moving a view model to Eventus one function at a time, with `updateState` for the functions not moved yet. |
-| [Choosing the coroutine scope](https://mradzinski.github.io/Eventus/choosing-the-coroutine-scope/) | Which scope the router runs in, who cancels it, and threads. |
-| [Logging events](https://mradzinski.github.io/Eventus/logging-events/) | Having the router report what it does with each event: ignored, replaced, waiting, started, the effects it emitted and how it ended. One line gives a log, and a test can check the reports. |
-| [Structuring the events of a feature](https://mradzinski.github.io/Eventus/structuring-the-events-of-a-feature/) | One event type for a feature with several screens, with a sealed type for each screen inside it. |
-| [Where Eventus sits in your app](https://mradzinski.github.io/Eventus/where-eventus-sits-in-your-app/) | Which modules of an app depend on Eventus and which never do. |
-| [What Eventus does not do](https://mradzinski.github.io/Eventus/what-eventus-does-not-do/) | The limits of the library, stated plainly. |
 | [Project layout](https://mradzinski.github.io/Eventus/project-layout/) | The modules of this repository, and how to run the sample, the checks and the formatter. |
 | [Class diagram](https://mradzinski.github.io/Eventus/class-diagram/) | Every type of the `eventus` module, public and internal, and how the types relate, as a picture. |
 
