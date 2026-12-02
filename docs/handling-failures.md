@@ -95,10 +95,12 @@ a class, a lambda works in its place, as in the quick start.
   [an event it dispatched](dispatching-an-event-from-a-handler.md#dispatching-from-an-error-handler). The
   event that failed stays active until the error handler returns.
 - **A cancelled event is never a failure.** When an event handler is cancelled, because a newer event
-  replaced it or the scope ended, and its cleanup in a `finally` then throws, the error handler is not
-  called and the event is reported as cancelled. What the cleanup threw is a mistake in the code: it
-  reaches the scope as an uncaught error, "A cancelled event failed in its cleanup: …". When the
-  scope itself has ended, nothing can run in it any more and that error is dropped.
+  replaced it or the scope ended, and then throws, the error handler is not called and the event is
+  reported as cancelled. This happens when its cleanup in a `finally` throws, or when it waits for work
+  that cannot be cancelled and that work then fails. What it threw reaches the scope as an uncaught
+  error, "An event failed after it was cancelled: …". Make your cleanup unable to throw, and catch the
+  failure of work that cannot be cancelled inside the event handler. When the scope itself has ended,
+  nothing can run in it any more and that error is dropped.
 - **The error handler must not throw.** A failure there is a mistake in the code: it reaches the
   `CoroutineExceptionHandler` of your scope as an uncaught error.
 - **Without an error handler, the router swallows nothing.** The exception reaches the

@@ -239,9 +239,10 @@ internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
     /**
      * What the run of an event handler that threw [error] ends with, after the error handler has seen it.
      *
-     * A run that was already cancelled did not fail: its cleanup did, which is a mistake in the code. It
-     * ends as cancelled, and what the cleanup threw goes to the scope as an uncaught error. Every other
-     * failure is the error handler's to see, whatever its type.
+     * A run that was already cancelled, such as one a newer event replaced, is reported as cancelled.
+     * Whatever it throws after that, from a `finally` or from work that could not be cancelled, goes to the
+     * scope as an uncaught error, and the error handler does not see it. Every other failure is the error
+     * handler's to see, whatever its type.
      */
     private suspend fun whatEnds(
         run: ActiveRun<E>,
@@ -251,7 +252,7 @@ internal class DefaultEventRouter<E : UiEvent, S : UiState, F : UiEffect>(
         if (error is CancellationException) return error
 
         if (!currentCoroutineContext().isActive) {
-            val message = "A cancelled event failed in its cleanup: ${run.event}"
+            val message = "An event failed after it was cancelled: ${run.event}"
 
             scope.launch { throw IllegalStateException(message, error) }
 

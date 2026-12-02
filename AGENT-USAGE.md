@@ -1177,7 +1177,7 @@ class ProfileViewModel(
 | `The strategy of XHandler failed for X` (uncaught) | A strategy function threw. | Fix the function; it must only compute. |
 | `The observer failed for: …` (uncaught) | An observer threw. | Fix the observer. |
 | `The error handler failed for: X` (uncaught) | The `ErrorHandler` threw while it handled the failure of `X`. Its exception is the cause; the event handler's own failure is attached as suppressed and is what the `Failed` report shows. | Fix the error handler; it must not throw. |
-| `A cancelled event failed in its cleanup: X` (uncaught) | An event handler that was cancelled, such as one a newer event replaced, threw from a `finally`. The event is reported as cancelled and the `ErrorHandler` is not called. | Fix the cleanup so it cannot throw. |
+| `An event failed after it was cancelled: X` (uncaught) | An event handler that was cancelled, such as one a newer event replaced, threw afterwards: from a `finally`, or because work that cannot be cancelled failed. The event is reported as cancelled and the `ErrorHandler` is not called. | Make the cleanup unable to throw; catch the failure of work that cannot be cancelled inside the handler. |
 | `UncompletedCoroutinesError` in a test | The router was given the test's own scope. | Pass `backgroundScope`. |
 | `ksp(...)` fails in a multiplatform module | KSP needs one configuration for each target. | Use `add("ksp<Target>", …)`. |
 

@@ -10,7 +10,7 @@ import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
-/** A run that was cancelled and then fails in its cleanup was cancelled: nothing the user did failed. */
+/** A run that fails after it was cancelled was cancelled: nothing the user did failed. */
 class CancelledRunCleanupTest {
 
     private val uncaught = mutableListOf<Throwable>()
@@ -39,7 +39,7 @@ class CancelledRunCleanupTest {
         router.onEvent(Run("b"))
         testScheduler.runCurrent()
 
-        uncaught.map { it.message } shouldContainExactly listOf("A cancelled event failed in its cleanup: Run(id=a)")
+        uncaught.map { it.message } shouldContainExactly listOf("An event failed after it was cancelled: Run(id=a)")
         uncaught.map { it.cause?.message } shouldContainExactly listOf("cleanup of a")
     }
 
