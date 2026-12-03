@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import io.github.mradzinski.eventus.sample.app.AppViewModel
-import io.github.mradzinski.eventus.sample.app.OfflineSwitch
+import io.github.mradzinski.eventus.sample.app.ServerDownSwitch
 import io.github.mradzinski.eventus.sample.navigation.AppNavigation
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -36,10 +36,10 @@ fun App(platformEffects: @Composable (backStack: List<NavKey>) -> Unit = {}) {
     MaterialTheme(colorScheme = colorScheme) {
         Surface(modifier = Modifier.fillMaxSize()) {
             // The switch belongs to the app, not to a screen. Each screen receives it ready-made and only
-            // decides where it goes in its bar, so no screen knows anything about being offline.
+            // decides where it goes in its bar, so no screen knows anything about the server being down.
             AppNavigation(
-                offlineSwitch = {
-                    OfflineSwitch(
+                serverDownSwitch = {
+                    ServerDownSwitch(
                         state = state,
                         onEvent = viewModel::onEvent,
                     )

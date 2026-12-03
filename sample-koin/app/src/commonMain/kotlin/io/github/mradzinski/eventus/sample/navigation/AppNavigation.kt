@@ -18,7 +18,7 @@ import io.github.mradzinski.eventus.sample.tasklist.api.TaskListKey
  * Owns the back stack. Screens never navigate themselves: their view models emit an effect, the route
  * turns it into one of the callbacks below, and only this function changes where the app is.
  *
- * @param offlineSwitch The app's "Work offline" switch, handed to every screen for its bar.
+ * @param serverDownSwitch The app's "Server down" switch, handed to every screen for its bar.
  * @param platformEffects What only one platform does with the back stack. The web app ties it to the
  * browser's Back button there.
  *
@@ -27,7 +27,7 @@ import io.github.mradzinski.eventus.sample.tasklist.api.TaskListKey
  */
 @Composable
 internal fun AppNavigation(
-    offlineSwitch: @Composable () -> Unit,
+    serverDownSwitch: @Composable () -> Unit,
     platformEffects: @Composable (backStack: List<NavKey>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -48,7 +48,7 @@ internal fun AppNavigation(
         entryProvider = entryProvider {
             entry<TaskListKey> {
                 TaskListRoute(
-                    offlineSwitch = offlineSwitch,
+                    serverDownSwitch = serverDownSwitch,
                     onOpenEditor = { taskId -> backStack.add(TaskEditorKey(taskId)) },
                 )
             }
@@ -56,7 +56,7 @@ internal fun AppNavigation(
             entry<TaskEditorKey> { key ->
                 TaskEditorRoute(
                     key = key,
-                    offlineSwitch = offlineSwitch,
+                    serverDownSwitch = serverDownSwitch,
                     onClose = { goBack() },
                 )
             }

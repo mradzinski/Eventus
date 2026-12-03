@@ -8,7 +8,7 @@ import io.github.mradzinski.eventus.Dispatch
 import io.github.mradzinski.eventus.RouterTrace
 import io.github.mradzinski.eventus.UiEffect
 import io.github.mradzinski.eventus.UiEvent
-import io.github.mradzinski.eventus.sample.domain.OfflineException
+import io.github.mradzinski.eventus.sample.domain.ServerUnavailableException
 import io.kotest.matchers.collections.shouldContainExactly
 import kotlin.test.Test
 
@@ -46,7 +46,7 @@ class RouterLogTest {
 
     @Test
     fun `a handler that failed is logged as an error with its exception`() {
-        val error = OfflineException()
+        val error = ServerUnavailableException()
 
         log.observe(RouterTrace.Failed(OnRefresh, number = 2, error = error))
 

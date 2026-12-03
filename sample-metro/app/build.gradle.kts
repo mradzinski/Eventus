@@ -1,7 +1,7 @@
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-// The app: its own router (the "Work offline" switch), the navigation between the features, and one Metro
+// The app: its own router (the "Server down" switch), the navigation between the features, and one Metro
 // graph per platform. It is the one module that depends on the implementations, because it puts them
 // together.
 plugins {

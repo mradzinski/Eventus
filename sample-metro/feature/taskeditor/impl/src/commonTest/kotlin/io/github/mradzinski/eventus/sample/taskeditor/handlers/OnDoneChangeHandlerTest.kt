@@ -1,6 +1,6 @@
 package io.github.mradzinski.eventus.sample.taskeditor.handlers
 
-import io.github.mradzinski.eventus.sample.domain.OfflineException
+import io.github.mradzinski.eventus.sample.domain.ServerUnavailableException
 import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorEvent.OnDoneChange
 import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorUiState
 import io.github.mradzinski.eventus.sample.testing.FakeTaskRepository
@@ -31,11 +31,11 @@ class OnDoneChangeHandlerTest {
         handler = OnDoneChangeHandler(tasks),
         initialState = TaskEditorUiState.Editing(taskId = 1L),
     ) {
-        tasks.failure = OfflineException()
+        tasks.failure = ServerUnavailableException()
 
         dispatch(OnDoneChange(done = true))
 
-        failures.single().shouldBeInstanceOf<OfflineException>()
+        failures.single().shouldBeInstanceOf<ServerUnavailableException>()
 
         states shouldContainExactly listOf(
             TaskEditorUiState.Editing(taskId = 1L, done = false),
@@ -49,11 +49,11 @@ class OnDoneChangeHandlerTest {
         handler = OnDoneChangeHandler(tasks),
         initialState = TaskEditorUiState.Editing(taskId = 1L, title = "Dentist"),
     ) {
-        tasks.failure = OfflineException()
+        tasks.failure = ServerUnavailableException()
 
         dispatch(OnDoneChange(done = true))
 
-        failures.single().shouldBeInstanceOf<OfflineException>()
+        failures.single().shouldBeInstanceOf<ServerUnavailableException>()
         state shouldBe TaskEditorUiState.Editing(taskId = 1L, title = "Dentist", done = false)
     }
 

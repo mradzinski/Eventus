@@ -2,7 +2,7 @@ package io.github.mradzinski.eventus.sample.taskeditor
 
 import io.github.mradzinski.eventus.EventForwarder
 import io.github.mradzinski.eventus.UiStateStore
-import io.github.mradzinski.eventus.sample.domain.OfflineException
+import io.github.mradzinski.eventus.sample.domain.ServerUnavailableException
 import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorEvent.OnSaveClick
 import io.github.mradzinski.eventus.sample.ui.FailureReason
 import io.github.mradzinski.eventus.test.runEventHandlerTest
@@ -16,14 +16,14 @@ class TaskEditorErrorHandlerTest {
 
     @Test
     fun `it tells the user why and leaves the form as it is`() = runEventHandlerTest(
-        handler = FailingHandler(OfflineException()),
+        handler = FailingHandler(ServerUnavailableException()),
         initialState = form,
         errorHandler = TaskEditorErrorHandler(),
     ) {
         dispatch(OnSaveClick(title = "Dentist", notes = ""))
 
         state shouldBe form
-        effects shouldContainExactly listOf(TaskEditorEffect.ShowFailure(FailureReason.Offline))
+        effects shouldContainExactly listOf(TaskEditorEffect.ShowFailure(FailureReason.ServerUnavailable))
     }
 
     /** An event handler that only fails, so the test is about what the error handler does with the failure. */

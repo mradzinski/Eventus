@@ -1,8 +1,8 @@
 package io.github.mradzinski.eventus.sample.data
 
-import io.github.mradzinski.eventus.sample.domain.OfflineException
+import io.github.mradzinski.eventus.sample.domain.ServerUnavailableException
 import io.github.mradzinski.eventus.sample.domain.TaskNotFoundException
-import io.github.mradzinski.eventus.sample.testing.FakeConnectivity
+import io.github.mradzinski.eventus.sample.testing.FakeServerStatus
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -12,8 +12,8 @@ import kotlinx.coroutines.test.runTest
 
 class InMemoryTaskRepositoryTest {
 
-    private val connectivity = FakeConnectivity()
-    private val repository = InMemoryTaskRepository(connectivity)
+    private val serverStatus = FakeServerStatus()
+    private val repository = InMemoryTaskRepository(serverStatus)
 
     @Test
     fun `a task marked as done shows as done before the server has answered`() = runTest {
@@ -29,11 +29,11 @@ class InMemoryTaskRepositoryTest {
     }
 
     @Test
-    fun `a task marked as done while offline goes back and the call fails`() = runTest {
-        connectivity.setOnline(false)
+    fun `a task marked as done while the server is down goes back and the call fails`() = runTest {
+        serverStatus.setAvailable(false)
 
         launch {
-            shouldThrow<OfflineException> { repository.setDone(id = FIRST_TASK, done = true) }
+            shouldThrow<ServerUnavailableException> { repository.setDone(id = FIRST_TASK, done = true) }
         }
         testScheduler.runCurrent()
 
@@ -46,13 +46,13 @@ class InMemoryTaskRepositoryTest {
 
     @Test
     fun `two changes to one task that both fail leave what the server has`() = runTest {
-        connectivity.setOnline(false)
+        serverStatus.setAvailable(false)
 
         launch {
-            shouldThrow<OfflineException> { repository.setDone(id = FIRST_TASK, done = true) }
+            shouldThrow<ServerUnavailableException> { repository.setDone(id = FIRST_TASK, done = true) }
         }
         launch {
-            shouldThrow<OfflineException> { repository.setDone(id = FIRST_TASK, done = false) }
+            shouldThrow<ServerUnavailableException> { repository.setDone(id = FIRST_TASK, done = false) }
         }
         testScheduler.advanceUntilIdle()
 
@@ -89,11 +89,11 @@ class InMemoryTaskRepositoryTest {
     }
 
     @Test
-    fun `a task deleted while offline comes back in its place and the call fails`() = runTest {
-        connectivity.setOnline(false)
+    fun `a task deleted while the server is down comes back in its place and the call fails`() = runTest {
+        serverStatus.setAvailable(false)
 
         launch {
-            shouldThrow<OfflineException> { repository.delete(FIRST_TASK) }
+            shouldThrow<ServerUnavailableException> { repository.delete(FIRST_TASK) }
         }
         testScheduler.runCurrent()
 
@@ -122,13 +122,13 @@ class InMemoryTaskRepositoryTest {
     }
 
     @Test
-    fun `a task restored while offline goes away again and the call fails`() = runTest {
+    fun `a task restored while the server is down goes away again and the call fails`() = runTest {
         val deleted = repository.delete(SECOND_TASK)
 
-        connectivity.setOnline(false)
+        serverStatus.setAvailable(false)
 
         launch {
-            shouldThrow<OfflineException> { repository.restore(deleted) }
+            shouldThrow<ServerUnavailableException> { repository.restore(deleted) }
         }
         testScheduler.runCurrent()
 

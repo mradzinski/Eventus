@@ -1,6 +1,6 @@
 package io.github.mradzinski.eventus.sample.tasklist.handlers
 
-import io.github.mradzinski.eventus.sample.domain.OfflineException
+import io.github.mradzinski.eventus.sample.domain.ServerUnavailableException
 import io.github.mradzinski.eventus.sample.tasklist.TaskListEvent.OnRefresh
 import io.github.mradzinski.eventus.sample.tasklist.TaskListUiState
 import io.github.mradzinski.eventus.sample.testing.FakeTaskRepository
@@ -30,11 +30,11 @@ class OnRefreshHandlerTest {
         handler = OnRefreshHandler(tasks),
         initialState = TaskListUiState(),
     ) {
-        tasks.failure = OfflineException()
+        tasks.failure = ServerUnavailableException()
 
         dispatch(OnRefresh)
 
-        failures.single().shouldBeInstanceOf<OfflineException>()
+        failures.single().shouldBeInstanceOf<ServerUnavailableException>()
         state.refreshing shouldBe false
     }
 }

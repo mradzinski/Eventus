@@ -2,7 +2,7 @@ package io.github.mradzinski.eventus.sample.tasklist
 
 import io.github.mradzinski.eventus.EventForwarder
 import io.github.mradzinski.eventus.UiStateStore
-import io.github.mradzinski.eventus.sample.domain.OfflineException
+import io.github.mradzinski.eventus.sample.domain.ServerUnavailableException
 import io.github.mradzinski.eventus.sample.tasklist.TaskListEvent.OnRefresh
 import io.github.mradzinski.eventus.sample.ui.FailureReason
 import io.github.mradzinski.eventus.test.runEventHandlerTest
@@ -14,14 +14,14 @@ class TaskListErrorHandlerTest {
 
     @Test
     fun `it tells the user why and leaves the state alone`() = runEventHandlerTest(
-        handler = FailingHandler(OfflineException()),
+        handler = FailingHandler(ServerUnavailableException()),
         initialState = TaskListUiState(),
         errorHandler = TaskListErrorHandler(),
     ) {
         dispatch(OnRefresh)
 
         state shouldBe TaskListUiState()
-        effects shouldContainExactly listOf(TaskListEffect.ShowFailure(FailureReason.Offline))
+        effects shouldContainExactly listOf(TaskListEffect.ShowFailure(FailureReason.ServerUnavailable))
     }
 
     @Test

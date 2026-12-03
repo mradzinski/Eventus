@@ -65,7 +65,7 @@ fun TaskListScreen(
     state: TaskListUiState,
     onEvent: (TaskListEvent) -> Unit,
     snackbarHostState: SnackbarHostState,
-    offlineSwitch: @Composable () -> Unit,
+    serverDownSwitch: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -73,7 +73,7 @@ fun TaskListScreen(
             AppTopBar(title = stringResource(Res.string.task_list_title)) {
                 RefreshButton(onEvent)
 
-                offlineSwitch()
+                serverDownSwitch()
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -313,7 +313,7 @@ private fun TaskListScreenLoadedPreview() {
             ),
             onEvent = {},
             snackbarHostState = remember { SnackbarHostState() },
-            offlineSwitch = {},
+            serverDownSwitch = {},
         )
     }
 }
@@ -326,7 +326,7 @@ private fun TaskListScreenLoadingPreview() {
             state = TaskListUiState(),
             onEvent = {},
             snackbarHostState = remember { SnackbarHostState() },
-            offlineSwitch = {},
+            serverDownSwitch = {},
         )
     }
 }
@@ -342,7 +342,7 @@ private fun TaskListScreenNoMatchesPreview() {
             ),
             onEvent = {},
             snackbarHostState = remember { SnackbarHostState() },
-            offlineSwitch = {},
+            serverDownSwitch = {},
         )
     }
 }

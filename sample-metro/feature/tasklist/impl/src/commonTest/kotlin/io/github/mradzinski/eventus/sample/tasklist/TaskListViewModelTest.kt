@@ -1,7 +1,7 @@
 package io.github.mradzinski.eventus.sample.tasklist
 
 import app.cash.turbine.test
-import io.github.mradzinski.eventus.sample.domain.OfflineException
+import io.github.mradzinski.eventus.sample.domain.ServerUnavailableException
 import io.github.mradzinski.eventus.sample.tasklist.TaskListUiState.Content
 import io.github.mradzinski.eventus.sample.tasklist.handlers.OnRefreshHandler
 import io.github.mradzinski.eventus.sample.tasklist.handlers.OnScreenOpenedHandler
@@ -47,12 +47,12 @@ class TaskListViewModelTest {
     fun `a handler that fails becomes an effect that says why`() = runTest {
         val viewModel = viewModel()
 
-        tasks.failure = OfflineException()
+        tasks.failure = ServerUnavailableException()
         viewModel.onEvent(TaskListEvent.OnRefresh)
         testScheduler.runCurrent()
 
         viewModel.effects.test {
-            awaitItem() shouldBe TaskListEffect.ShowFailure(FailureReason.Offline)
+            awaitItem() shouldBe TaskListEffect.ShowFailure(FailureReason.ServerUnavailable)
         }
     }
 

@@ -22,7 +22,7 @@ The table shows `sample-koin`; `sample-metro` has the same modules under its own
 
 | Path | What |
 |---|---|
-| `sample-koin/core/domain/` | The task, and the repository and connectivity interfaces. Plain Kotlin, with no Android, Compose or dependency injection. |
+| `sample-koin/core/domain/` | The task, and the repository and server status interfaces. Plain Kotlin, with no Android, Compose or dependency injection. |
 | `sample-koin/core/data/` | The implementations of the domain's interfaces, and what binds them: a Koin module, or Metro's annotations in `sample-metro`. |
 | `sample-koin/core/ui/` | What the screens share: the top bar, the failure reasons, the router log and the string resources. |
 | `sample-koin/core/testing/` | The fakes that the tests of several modules share. |

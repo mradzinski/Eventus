@@ -19,12 +19,12 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * The stateful half of the task list: it gets the view model, shows its state and performs the effects. The drawing is all in [TaskListScreen].
  *
- * @param offlineSwitch The app's "Work offline" switch, to show in the bar.
+ * @param serverDownSwitch The app's "Server down" switch, to show in the bar.
  * @param onOpenEditor Called to navigate to the editor, with the id of the task to edit or null for a new one.
  */
 @Composable
 fun TaskListRoute(
-    offlineSwitch: @Composable () -> Unit,
+    serverDownSwitch: @Composable () -> Unit,
     onOpenEditor: (taskId: Long?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -58,7 +58,7 @@ fun TaskListRoute(
         state = state,
         onEvent = viewModel::onEvent,
         snackbarHostState = snackbarHostState,
-        offlineSwitch = offlineSwitch,
+        serverDownSwitch = serverDownSwitch,
         modifier = modifier,
     )
 }

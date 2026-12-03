@@ -5,9 +5,9 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.createGraph
-import io.github.mradzinski.eventus.sample.domain.Connectivity
+import io.github.mradzinski.eventus.sample.domain.ServerStatus
 import io.github.mradzinski.eventus.sample.domain.TaskRepository
-import io.github.mradzinski.eventus.sample.testing.FakeConnectivity
+import io.github.mradzinski.eventus.sample.testing.FakeServerStatus
 import io.github.mradzinski.eventus.sample.testing.FakeTaskRepository
 import io.github.mradzinski.eventus.sample.testing.silentLogger
 import io.kotest.matchers.shouldBe
@@ -35,7 +35,7 @@ class HandlerCoverageTest {
         fun tasks(): TaskRepository = FakeTaskRepository()
 
         @Provides
-        fun connectivity(): Connectivity = FakeConnectivity()
+        fun serverStatus(): ServerStatus = FakeServerStatus()
 
         @Provides
         fun logger(): Logger = silentLogger()

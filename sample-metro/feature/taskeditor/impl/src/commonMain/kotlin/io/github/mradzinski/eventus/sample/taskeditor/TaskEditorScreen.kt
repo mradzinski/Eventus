@@ -58,7 +58,7 @@ fun TaskEditorScreen(
     state: TaskEditorUiState,
     onEvent: (TaskEditorEvent) -> Unit,
     snackbarHostState: SnackbarHostState,
-    offlineSwitch: @Composable () -> Unit,
+    serverDownSwitch: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isNewTask = state is TaskEditorUiState.Editing && state.taskId == null
@@ -75,7 +75,7 @@ fun TaskEditorScreen(
                 title = title,
                 onBackClick = { onEvent(TaskEditorEvent.OnBackClick) },
             ) {
-                offlineSwitch()
+                serverDownSwitch()
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -240,7 +240,7 @@ private fun TaskEditorScreenEditingPreview() {
             ),
             onEvent = {},
             snackbarHostState = remember { SnackbarHostState() },
-            offlineSwitch = {},
+            serverDownSwitch = {},
         )
     }
 }
@@ -253,7 +253,7 @@ private fun TaskEditorScreenLoadingPreview() {
             state = TaskEditorUiState.Loading,
             onEvent = {},
             snackbarHostState = remember { SnackbarHostState() },
-            offlineSwitch = {},
+            serverDownSwitch = {},
         )
     }
 }
@@ -263,10 +263,10 @@ private fun TaskEditorScreenLoadingPreview() {
 private fun TaskEditorScreenLoadFailedPreview() {
     MaterialTheme {
         TaskEditorScreen(
-            state = TaskEditorUiState.LoadFailed(taskId = 1L, reason = FailureReason.Offline),
+            state = TaskEditorUiState.LoadFailed(taskId = 1L, reason = FailureReason.ServerUnavailable),
             onEvent = {},
             snackbarHostState = remember { SnackbarHostState() },
-            offlineSwitch = {},
+            serverDownSwitch = {},
         )
     }
 }

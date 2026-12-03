@@ -1,6 +1,6 @@
 package io.github.mradzinski.eventus.sample.tasklist.handlers
 
-import io.github.mradzinski.eventus.sample.domain.OfflineException
+import io.github.mradzinski.eventus.sample.domain.ServerUnavailableException
 import io.github.mradzinski.eventus.sample.tasklist.TaskListEvent.OnUndoClick
 import io.github.mradzinski.eventus.sample.tasklist.TaskListUiState
 import io.github.mradzinski.eventus.sample.testing.FakeTaskRepository
@@ -30,10 +30,10 @@ class OnUndoClickHandlerTest {
         handler = handler,
         initialState = TaskListUiState(),
     ) {
-        tasks.failure = OfflineException()
+        tasks.failure = ServerUnavailableException()
 
         dispatch(OnUndoClick(task(id = 2L)))
 
-        failures.single().shouldBeInstanceOf<OfflineException>()
+        failures.single().shouldBeInstanceOf<ServerUnavailableException>()
     }
 }

@@ -1,7 +1,7 @@
 package io.github.mradzinski.eventus.sample.tasklist.handlers
 
 import io.github.mradzinski.eventus.Dispatch
-import io.github.mradzinski.eventus.sample.domain.OfflineException
+import io.github.mradzinski.eventus.sample.domain.ServerUnavailableException
 import io.github.mradzinski.eventus.sample.tasklist.TaskListEffect.ShowTaskDeleted
 import io.github.mradzinski.eventus.sample.tasklist.TaskListEvent.OnTaskSwipe
 import io.github.mradzinski.eventus.sample.tasklist.TaskListUiState
@@ -36,11 +36,11 @@ class OnTaskSwipeHandlerTest {
             handler = handler,
             initialState = TaskListUiState(),
         ) {
-            tasks.failure = OfflineException()
+            tasks.failure = ServerUnavailableException()
 
             dispatch(OnTaskSwipe(taskId = 2L))
 
-            failures.single().shouldBeInstanceOf<OfflineException>()
+            failures.single().shouldBeInstanceOf<ServerUnavailableException>()
             effects.shouldBeEmpty()
         }
 

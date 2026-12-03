@@ -14,7 +14,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.mradzinski.eventus.sample.resources.Res
-import io.github.mradzinski.eventus.sample.resources.app_offline
+import io.github.mradzinski.eventus.sample.resources.app_server_down
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -22,7 +22,7 @@ import org.jetbrains.compose.resources.stringResource
  * app bar of every screen, so a failure can be tried at any moment, such as in the middle of an edit.
  */
 @Composable
-internal fun OfflineSwitch(
+internal fun ServerDownSwitch(
     state: AppUiState,
     onEvent: (AppEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -33,18 +33,18 @@ internal fun OfflineSwitch(
         // The whole row is the control: the label can be tapped as well as the switch.
         modifier = modifier
             .toggleable(
-                value = state.offline,
+                value = state.serverDown,
                 role = Role.Switch,
-                onValueChange = { onEvent(AppEvent.OnOfflineChange(it)) },
+                onValueChange = { onEvent(AppEvent.OnServerDownChange(it)) },
             ).padding(horizontal = 8.dp),
     ) {
         Text(
-            text = stringResource(Res.string.app_offline),
+            text = stringResource(Res.string.app_server_down),
             style = MaterialTheme.typography.labelLarge,
         )
 
         Switch(
-            checked = state.offline,
+            checked = state.serverDown,
             onCheckedChange = null,
         )
     }
@@ -52,10 +52,10 @@ internal fun OfflineSwitch(
 
 @Preview
 @Composable
-private fun OfflineSwitchPreview() {
+private fun ServerDownSwitchPreview() {
     MaterialTheme {
-        OfflineSwitch(
-            state = AppUiState(offline = true),
+        ServerDownSwitch(
+            state = AppUiState(serverDown = true),
             onEvent = {},
         )
     }

@@ -47,6 +47,6 @@ interface TaskRepository {
 /** Why an operation on tasks failed. */
 sealed class TaskException(message: String) : Exception(message)
 
-class OfflineException : TaskException("The device is offline")
+class ServerUnavailableException : TaskException("The server is unavailable")
 
 class TaskNotFoundException(id: Long) : TaskException("No task with id $id")

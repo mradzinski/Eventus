@@ -1,6 +1,6 @@
 package io.github.mradzinski.eventus.sample.taskeditor.handlers
 
-import io.github.mradzinski.eventus.sample.domain.OfflineException
+import io.github.mradzinski.eventus.sample.domain.ServerUnavailableException
 import io.github.mradzinski.eventus.sample.taskeditor.TITLE_MAX_LENGTH
 import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorEffect
 import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorEvent.OnSaveClick
@@ -98,11 +98,11 @@ class OnSaveClickHandlerTest {
         handler = OnSaveClickHandler(tasks),
         initialState = TaskEditorUiState.Editing(taskId = null),
     ) {
-        tasks.failure = OfflineException()
+        tasks.failure = ServerUnavailableException()
 
         dispatch(OnSaveClick(title = "Dentist", notes = ""))
 
-        failures.single().shouldBeInstanceOf<OfflineException>()
+        failures.single().shouldBeInstanceOf<ServerUnavailableException>()
         state shouldBe TaskEditorUiState.Editing(taskId = null)
         effects.shouldBeEmpty()
     }

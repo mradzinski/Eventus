@@ -1,8 +1,8 @@
 package io.github.mradzinski.eventus.sample.tasklist
 
-import io.github.mradzinski.eventus.sample.domain.Connectivity
+import io.github.mradzinski.eventus.sample.domain.ServerStatus
 import io.github.mradzinski.eventus.sample.domain.TaskRepository
-import io.github.mradzinski.eventus.sample.testing.FakeConnectivity
+import io.github.mradzinski.eventus.sample.testing.FakeServerStatus
 import io.github.mradzinski.eventus.sample.testing.FakeTaskRepository
 import io.github.mradzinski.eventus.sample.testing.silentLogger
 import io.kotest.matchers.shouldBe
@@ -22,7 +22,7 @@ class HandlerCoverageTest {
     /** What the app would provide: this feature depends on the domain, so the test gives it fakes. */
     private val fakes = module {
         single<TaskRepository> { FakeTaskRepository() }
-        single<Connectivity> { FakeConnectivity() }
+        single<ServerStatus> { FakeServerStatus() }
         single { silentLogger() }
     }
 

@@ -16,7 +16,7 @@ class OnRetryClickHandlerTest {
     @Test
     fun `after a failed load it loads the same task again`() = runEventHandlerTest(
         handler = OnRetryClickHandler(tasks),
-        initialState = TaskEditorUiState.LoadFailed(taskId = 1L, reason = FailureReason.Offline),
+        initialState = TaskEditorUiState.LoadFailed(taskId = 1L, reason = FailureReason.ServerUnavailable),
     ) {
         dispatch(OnRetryClick)
 

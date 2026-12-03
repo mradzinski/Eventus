@@ -27,7 +27,7 @@ internal val loggingModule: Module = module {
 }
 
 /**
- * The event handlers of the app's own router, the one behind the "Work offline" switch. The Eventus
+ * The event handlers of the app's own router, the one behind the "Server down" switch. The Eventus
  * processor writes this module on each target, as it does in each feature.
  */
 @EventusKoinModule

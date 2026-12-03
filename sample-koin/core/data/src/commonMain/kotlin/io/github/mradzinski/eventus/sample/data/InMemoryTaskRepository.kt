@@ -1,7 +1,7 @@
 package io.github.mradzinski.eventus.sample.data
 
-import io.github.mradzinski.eventus.sample.domain.Connectivity
-import io.github.mradzinski.eventus.sample.domain.OfflineException
+import io.github.mradzinski.eventus.sample.domain.ServerStatus
+import io.github.mradzinski.eventus.sample.domain.ServerUnavailableException
 import io.github.mradzinski.eventus.sample.domain.Task
 import io.github.mradzinski.eventus.sample.domain.TaskNotFoundException
 import io.github.mradzinski.eventus.sample.domain.TaskRepository
@@ -16,14 +16,14 @@ import kotlinx.coroutines.flow.update
  * Keeps the tasks in memory and behaves like an app in front of a slow server.
  *
  * It holds two copies. [server] is what the server has: a call reaches it after [latency], and not at
- * all while the device is offline. [tasks] is what the app shows, and the only copy anyone observes.
+ * all while the server is down. [tasks] is what the app shows, and the only copy anyone observes.
  * Most calls change both once the server has answered. [setDone], [delete] and [restore] are different:
  * they change what the app shows first, so the change appears the moment it is made, and take it back if
  * the server refuses. When it accepts, they change what the app shows once more, because a [refresh]
  * that was under way meanwhile may have put its older copy there.
  */
 internal class InMemoryTaskRepository(
-    private val connectivity: Connectivity,
+    private val serverStatus: ServerStatus,
     private val latency: Duration = DEFAULT_LATENCY,
 ) : TaskRepository {
 
@@ -77,7 +77,7 @@ internal class InMemoryTaskRepository(
 
         try {
             reachServer()
-        } catch (error: OfflineException) {
+        } catch (error: ServerUnavailableException) {
             // The server never got it. Show what the server has, which is also right when several
             // changes to the same task were waiting.
             val confirmed = server.firstOrNull { it.id == id }?.done ?: !done
@@ -101,7 +101,7 @@ internal class InMemoryTaskRepository(
 
         try {
             reachServer()
-        } catch (error: OfflineException) {
+        } catch (error: ServerUnavailableException) {
             // The server never got it. Show what the server has, which is also right when several
             // changes to the same task were waiting.
             val confirmed = server.firstOrNull { it.id == id }
@@ -127,7 +127,7 @@ internal class InMemoryTaskRepository(
 
         try {
             reachServer()
-        } catch (error: OfflineException) {
+        } catch (error: ServerUnavailableException) {
             // The server never got it. Show what the server has.
             val confirmed = server.firstOrNull { it.id == task.id }
 
@@ -151,7 +151,7 @@ internal class InMemoryTaskRepository(
     private suspend fun reachServer() {
         delay(latency)
 
-        if (!connectivity.online.value) throw OfflineException()
+        if (!serverStatus.available.value) throw ServerUnavailableException()
     }
 
     private fun nextId(): Long = ++lastId

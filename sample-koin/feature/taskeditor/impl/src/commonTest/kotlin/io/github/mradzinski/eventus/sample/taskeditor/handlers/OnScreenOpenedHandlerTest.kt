@@ -1,6 +1,6 @@
 package io.github.mradzinski.eventus.sample.taskeditor.handlers
 
-import io.github.mradzinski.eventus.sample.domain.OfflineException
+import io.github.mradzinski.eventus.sample.domain.ServerUnavailableException
 import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorEvent.OnScreenOpened
 import io.github.mradzinski.eventus.sample.taskeditor.TaskEditorUiState
 import io.github.mradzinski.eventus.sample.testing.FakeTaskRepository
@@ -45,14 +45,14 @@ class OnScreenOpenedHandlerTest {
     }
 
     @Test
-    fun `a load while offline becomes a failed load`() = runEventHandlerTest(
+    fun `a load while the server is down becomes a failed load`() = runEventHandlerTest(
         handler = OnScreenOpenedHandler(tasks),
         initialState = TaskEditorUiState.Loading,
     ) {
-        tasks.failure = OfflineException()
+        tasks.failure = ServerUnavailableException()
 
         dispatch(OnScreenOpened(taskId = 1L))
 
-        state shouldBe TaskEditorUiState.LoadFailed(taskId = 1L, reason = FailureReason.Offline)
+        state shouldBe TaskEditorUiState.LoadFailed(taskId = 1L, reason = FailureReason.ServerUnavailable)
     }
 }

@@ -32,7 +32,7 @@ app/src/commonTest/kotlin/io/github/mradzinski/eventus/sample/app/AppViewModelTe
 app/src/iosMain/kotlin/io/github/mradzinski/eventus/sample/MainViewController.kt
 app/src/webMain/kotlin/io/github/mradzinski/eventus/sample/WebApp.kt
 app/src/jvmTest/kotlin/io/github/mradzinski/eventus/sample/di/HandlerCoverageTest.kt
-core/data/src/commonMain/kotlin/io/github/mradzinski/eventus/sample/data/InMemoryConnectivity.kt
+core/data/src/commonMain/kotlin/io/github/mradzinski/eventus/sample/data/InMemoryServerStatus.kt
 core/data/src/commonMain/kotlin/io/github/mradzinski/eventus/sample/data/InMemoryTaskRepository.kt
 feature/taskeditor/impl/src/commonMain/kotlin/io/github/mradzinski/eventus/sample/taskeditor/TaskEditorErrorHandler.kt
 feature/taskeditor/impl/src/commonMain/kotlin/io/github/mradzinski/eventus/sample/taskeditor/TaskEditorHandler.kt

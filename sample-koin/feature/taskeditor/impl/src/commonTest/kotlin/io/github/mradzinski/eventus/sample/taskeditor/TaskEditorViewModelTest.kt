@@ -1,7 +1,7 @@
 package io.github.mradzinski.eventus.sample.taskeditor
 
 import app.cash.turbine.test
-import io.github.mradzinski.eventus.sample.domain.OfflineException
+import io.github.mradzinski.eventus.sample.domain.ServerUnavailableException
 import io.github.mradzinski.eventus.sample.taskeditor.handlers.OnSaveClickHandler
 import io.github.mradzinski.eventus.sample.taskeditor.handlers.OnScreenOpenedHandler
 import io.github.mradzinski.eventus.sample.testing.FakeTaskRepository
@@ -48,13 +48,13 @@ class TaskEditorViewModelTest {
         val viewModel = viewModel(taskId = null)
 
         testScheduler.runCurrent()
-        tasks.failure = OfflineException()
+        tasks.failure = ServerUnavailableException()
         viewModel.onEvent(TaskEditorEvent.OnSaveClick(title = "Dentist", notes = ""))
         testScheduler.runCurrent()
 
         viewModel.state.value shouldBe TaskEditorUiState.Editing(taskId = null)
         viewModel.effects.test {
-            awaitItem() shouldBe TaskEditorEffect.ShowFailure(FailureReason.Offline)
+            awaitItem() shouldBe TaskEditorEffect.ShowFailure(FailureReason.ServerUnavailable)
         }
     }
 

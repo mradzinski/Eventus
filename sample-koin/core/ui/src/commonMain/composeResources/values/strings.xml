@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Sample Eventus Koin</string>
-    <string name="app_offline">Work offline</string>
+    <string name="app_server_down">Server down</string>
     <string name="app_bar_back">Back</string>
 
     <string name="task_list_title">Tasks</string>
@@ -25,7 +25,7 @@
     <string name="task_editor_save">Save</string>
     <string name="task_editor_retry">Try again</string>
 
-    <string name="failure_offline">You are offline. Go back online and try again.</string>
+    <string name="failure_server_unavailable">The server is unavailable</string>
     <string name="failure_not_found">That task no longer exists.</string>
     <string name="failure_unknown">Something went wrong. Please try again.</string>
 </resources>

@@ -16,13 +16,13 @@ import org.jetbrains.compose.resources.getString
  * The stateful half of the task editor: it gets the view model for [key] and performs the effects. The
  * drawing is all in [TaskEditorScreen].
  *
- * @param offlineSwitch The app's "Work offline" switch, to show in the bar.
+ * @param serverDownSwitch The app's "Server down" switch, to show in the bar.
  * @param onClose Called to navigate back, after a save or when the user leaves.
  */
 @Composable
 fun TaskEditorRoute(
     key: TaskEditorKey,
-    offlineSwitch: @Composable () -> Unit,
+    serverDownSwitch: @Composable () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -42,7 +42,7 @@ fun TaskEditorRoute(
         state = state,
         onEvent = viewModel::onEvent,
         snackbarHostState = snackbarHostState,
-        offlineSwitch = offlineSwitch,
+        serverDownSwitch = serverDownSwitch,
         modifier = modifier,
     )
 }
