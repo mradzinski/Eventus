@@ -3,6 +3,28 @@
 What changed in each version of Eventus, newest first. Versions follow
 [semantic versioning](https://semver.org).
 
+## 1.0.1 (2026-12-07)
+
+### Fixed
+
+- **`eventus-ksp` generated code that could not compile for a handler with a private constructor.** The
+  build failed inside the generated Koin module or Metro bindings, with no Eventus message. It now
+  fails with "The constructor of … is private, so the generated Koin module cannot call it. Make the
+  constructor internal." With Metro the message names the generated Metro bindings, and a protected
+  constructor is reported the same way.
+
+- **`eventus-ksp` generated code that could not compile in a package with a Kotlin keyword in its
+  name**, such as `` `in`.app ``. Names in the generated code now put such parts in backticks.
+
+- **A replaced run whose work failed after the cancel was reported as a failed cleanup.** Under
+  `Latest`, work that cannot be cancelled, such as a callback API, can fail after a newer event
+  replaced it. The uncaught error now says "An event failed after it was cancelled: …", which also
+  covers a `finally` that throws. Nothing else changes: the error handler is still not called.
+
+- **`eventus-ksp` reported an `expect` handler and its `actual` as two handlers of one event.** Each
+  target's build sees both. It now counts the `actual`, or the class an `actual typealias` names, and
+  the generated code creates that class. The same holds for an `expect` view model or error handler.
+
 ## 1.0.0 (2026-12-01)
 
 ### Added
