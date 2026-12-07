@@ -24,7 +24,7 @@ class.
 ## Which artifact do I need?
 
 All artifacts have the group `io.github.mradzinski` and share one version. This file was written
-for `1.0.0`. Before you add a dependency, check Maven Central for the newest version and that
+for `1.0.1`. Before you add a dependency, check Maven Central for the newest version and that
 it is published. If it is not there, or you cannot check, tell the user and do not invent a version.
 
 | You want to… | Artifact | Where it goes |
@@ -48,12 +48,12 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.mradzinski:eventus:1.0.0")
-            implementation("io.github.mradzinski:eventus-compose:1.0.0")   // optional
-            implementation("io.github.mradzinski:eventus-annotations:1.0.0")   // optional: Koin or Metro
+            implementation("io.github.mradzinski:eventus:1.0.1")
+            implementation("io.github.mradzinski:eventus-compose:1.0.1")   // optional
+            implementation("io.github.mradzinski:eventus-annotations:1.0.1")   // optional: Koin or Metro
         }
         commonTest.dependencies {
-            implementation("io.github.mradzinski:eventus-test:1.0.0")      // always; from 1.0.0-rc03
+            implementation("io.github.mradzinski:eventus-test:1.0.1")      // always; from 1.0.0-rc03
         }
     }
 }
@@ -61,10 +61,10 @@ kotlin {
 dependencies {
     // One line for each target the module declares: "ksp" + the target's name, capitalized.
     // The other targets are "kspIosX64", "kspJs" and "kspWasmJs".
-    add("kspAndroid", "io.github.mradzinski:eventus-ksp:1.0.0")
-    add("kspJvm", "io.github.mradzinski:eventus-ksp:1.0.0")
-    add("kspIosArm64", "io.github.mradzinski:eventus-ksp:1.0.0")
-    add("kspIosSimulatorArm64", "io.github.mradzinski:eventus-ksp:1.0.0")
+    add("kspAndroid", "io.github.mradzinski:eventus-ksp:1.0.1")
+    add("kspJvm", "io.github.mradzinski:eventus-ksp:1.0.1")
+    add("kspIosArm64", "io.github.mradzinski:eventus-ksp:1.0.1")
+    add("kspIosSimulatorArm64", "io.github.mradzinski:eventus-ksp:1.0.1")
 }
 ```
 

@@ -62,11 +62,11 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             // Eventus Core dependency
-            implementation("io.github.mradzinski:eventus:1.0.0")
+            implementation("io.github.mradzinski:eventus:1.0.1")
         }
         commonTest.dependencies {
             // Eventus Test dependency
-            implementation("io.github.mradzinski:eventus-test:1.0.0")
+            implementation("io.github.mradzinski:eventus-test:1.0.1")
         }
     }
 }
@@ -92,15 +92,15 @@ plugins {
 }
 
 dependencies {
-    add("kspAndroid", "io.github.mradzinski:eventus-ksp:1.0.0")
-    add("kspJvm", "io.github.mradzinski:eventus-ksp:1.0.0")
-    add("kspIosArm64", "io.github.mradzinski:eventus-ksp:1.0.0")
-    add("kspIosSimulatorArm64", "io.github.mradzinski:eventus-ksp:1.0.0")
+    add("kspAndroid", "io.github.mradzinski:eventus-ksp:1.0.1")
+    add("kspJvm", "io.github.mradzinski:eventus-ksp:1.0.1")
+    add("kspIosArm64", "io.github.mradzinski:eventus-ksp:1.0.1")
+    add("kspIosSimulatorArm64", "io.github.mradzinski:eventus-ksp:1.0.1")
 }
 ```
 
 A configuration is named after its target: `ksp` and the target's name with a capital first letter. In
-a module with a single platform, the one line is `ksp("io.github.mradzinski:eventus-ksp:1.0.0")`.
+a module with a single platform, the one line is `ksp("io.github.mradzinski:eventus-ksp:1.0.1")`.
 
 ### Optional: integration with Koin
 
@@ -110,7 +110,7 @@ module](https://mradzinski.github.io/Eventus/checking-and-wiring-event-handlers-
 
 ```kotlin
 commonMain.dependencies {
-    implementation("io.github.mradzinski:eventus-annotations:1.0.0")
+    implementation("io.github.mradzinski:eventus-annotations:1.0.1")
 }
 ```
 
@@ -122,7 +122,7 @@ bindings](https://mradzinski.github.io/Eventus/checking-and-wiring-event-handler
 
 ```kotlin
 commonMain.dependencies {
-    implementation("io.github.mradzinski:eventus-annotations:1.0.0")
+    implementation("io.github.mradzinski:eventus-annotations:1.0.1")
 }
 ```
 
@@ -133,7 +133,7 @@ tells the router when the screen is visible. See [Using the Compose helpers](htt
 
 ```kotlin
 commonMain.dependencies {
-    implementation("io.github.mradzinski:eventus-compose:1.0.0")
+    implementation("io.github.mradzinski:eventus-compose:1.0.1")
 }
 ```
 
